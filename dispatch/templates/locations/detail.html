@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ location.name }} — Location — Pacific Retail</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+a { color: #4a9eff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  background: #16161f; border-bottom: 1px solid #2a2a3a;
+  padding: 13px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 800; color: #00d4a0; }
+.spacer { flex: 1; }
+.nav a {
+  padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+}
+.nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+
+.page-wrap { max-width: 1150px; margin: 0 auto; padding: 24px;
+  display: flex; flex-direction: column; gap: 22px; }
+
+/* Hero */
+.hero {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px;
+  padding: 24px 28px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+}
+.hero-icon {
+  width: 60px; height: 60px; border-radius: 14px; background: #0a1a2e;
+  border: 2px solid #1a3a5e; display: flex; align-items: center; justify-content: center;
+  font-size: 1.6rem; flex-shrink: 0;
+}
+.hero-info { flex: 1; }
+.hero-name { font-size: 1.4rem; font-weight: 800; }
+.hero-desc { font-size: .85rem; color: #6b6b80; margin-top: 4px; }
+.hero-meta { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.h-badge {
+  padding: 3px 11px; border-radius: 20px; font-size: .72rem; font-weight: 700;
+}
+.badge-active   { background: #001a14; color: #00d4a0; border: 1px solid #00d4a044; }
+.badge-inactive { background: #1a1a1a; color: #6b6b80; border: 1px solid #2a2a3a; }
+.badge-out      { background: #1a0000; color: #ff4545; border: 1px solid #ff454444; }
+.badge-low      { background: #1a1000; color: #ffd166; border: 1px solid #ffd16644; }
+
+.hero-kpis { display: flex; gap: 16px; flex-wrap: wrap; }
+.kpi { text-align: center; }
+.kpi-num { font-size: 1.6rem; font-weight: 900; font-family: 'Courier New', monospace; }
+.kpi-lbl { font-size: .65rem; color: #6b6b80; text-transform: uppercase; letter-spacing: .07em; margin-top: 2px; }
+.kpi-units { color: #00d4a0; }
+.kpi-skus  { color: #4a9eff; }
+.kpi-out   { color: #ff4545; }
+.kpi-low   { color: #ffd166; }
+
+.hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn-edit   { padding: 8px 16px; background: #0a1a2e; border: 1px solid #1a3a5e; border-radius: 8px; color: #4a9eff; font-size: .83rem; font-weight: 700; text-decoration: none; transition: border-color .15s; }
+.btn-edit:hover { border-color: #4a9eff; }
+.btn-in    { padding: 8px 16px; background: #001a14; border: 1px solid #00d4a044; border-radius: 8px; color: #00d4a0; font-size: .83rem; font-weight: 700; text-decoration: none; }
+.btn-xfer  { padding: 8px 16px; background: #0a0a1a; border: 1px solid #2a2a5a; border-radius: 8px; color: #c084fc; font-size: .83rem; font-weight: 700; text-decoration: none; }
+
+/* Chart */
+.chart-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px; padding: 22px;
+}
+.chart-card h3 { font-size: .85rem; font-weight: 800; color: #e8e8f0; margin-bottom: 18px; }
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 90px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.bar-wrap { width: 100%; display: flex; align-items: flex-end; justify-content: center; flex: 1; }
+.bar-in  { width: 40%; border-radius: 4px 4px 0 0; min-height: 3px;
+  background: linear-gradient(to top, #004d3a, #00d4a0); }
+.bar-out { width: 40%; border-radius: 4px 4px 0 0; min-height: 3px;
+  background: linear-gradient(to top, #1a2a4a, #4a9eff); }
+.bar-label { font-size: .65rem; color: #6b6b80; white-space: nowrap; }
+.bar-label.today-label { color: #00d4a0; font-weight: 700; }
+.chart-legend { display: flex; gap: 14px; margin-top: 10px; }
+.legend-item { display: flex; align-items: center; gap: 5px; font-size: .72rem; color: #6b6b80; }
+.legend-dot { width: 10px; height: 10px; border-radius: 3px; }
+.dot-in  { background: #00d4a0; }
+.dot-out { background: #4a9eff; }
+
+/* Layout */
+.cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 860px) { .cols-2 { grid-template-columns: 1fr; } }
+
+/* Stock snapshot table */
+.table-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px; overflow: hidden;
+}
+.table-card-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 16px 18px 12px; border-bottom: 1px solid #2a2a3a;
+}
+.table-card-header h3 { font-size: .85rem; font-weight: 800; color: #e8e8f0; }
+.tch-link { font-size: .75rem; color: #4a9eff; }
+
+table { width: 100%; border-collapse: collapse; font-size: .83rem; }
+thead th {
+  background: #16161f; padding: 9px 14px; text-align: left;
+  font-size: .65rem; letter-spacing: .08em; color: #6b6b80;
+  text-transform: uppercase; white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid #1a1a24; transition: background .1s; }
+tbody tr:hover { background: #0f0f1a; }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: 9px 14px; vertical-align: middle; }
+
+.sku   { font-family: 'Courier New', monospace; font-size: .75rem; color: #ffd166; }
+.ts    { color: #6b6b80; font-size: .72rem; white-space: nowrap; }
+
+.qty-val { font-family: 'Courier New', monospace; font-weight: 700; font-size: .9rem; }
+.qty-ok  { color: #00d4a0; }
+.qty-low { color: #ffd166; }
+.qty-out { color: #ff4545; }
+
+.brand-pill {
+  display: inline-block; padding: 1px 7px; border-radius: 20px; font-size: .65rem; font-weight: 700;
+}
+.brand-Homixo   { background: #1a001a; color: #c084fc; border: 1px solid #c084fc44; }
+.brand-PC-Homes { background: #001a2e; color: #4a9eff; border: 1px solid #4a9eff44; }
+.brand-Terrivo  { background: #1a1000; color: #ffd166; border: 1px solid #ffd16644; }
+
+.qty-badge {
+  display: inline-block; padding: 2px 9px; background: #001a14; color: #00d4a0;
+  border-radius: 20px; font-weight: 800; font-size: .78rem; border: 1px solid #00d4a044;
+  font-family: 'Courier New', monospace;
+}
+.arrow-cell { color: #00d4a0; text-align: center; font-weight: 700; }
+.dir-in  { color: #00d4a0; font-size: .7rem; font-weight: 700; }
+.dir-out { color: #4a9eff; font-size: .7rem; font-weight: 700; }
+
+.reason-pill {
+  display: inline-block; padding: 2px 7px; border-radius: 20px; font-size: .68rem; font-weight: 700;
+}
+.pill-REPLENISHMENT { background: #001a2e; color: #4a9eff; border: 1px solid #4a9eff44; }
+.pill-QUALITY_HOLD  { background: #1a1000; color: #ffd166; border: 1px solid #ffd16644; }
+.pill-DAMAGED       { background: #1a0000; color: #ff4545; border: 1px solid #ff454544; }
+.pill-INTER_BRANCH  { background: #100020; color: #c084fc; border: 1px solid #c084fc44; }
+
+.empty-row { text-align: center; padding: 32px; color: #6b6b80; font-size: .83rem; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>🏭 Location Detail</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/locations/">← All Locations</a>
+    <a href="/locations/{{ location.id }}/edit/">Edit</a>
+    <a href="/inventory/">Inventory</a>
+    <a href="/dashboard/">Dashboard</a>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-icon">🏭</div>
+    <div class="hero-info">
+      {% if location.rack %}
+      <div style="font-size:.75rem;color:#6b6b80;margin-bottom:4px">
+        {% if location.city %}<span style="color:#a0a0c0">{{ location.city }}</span>{% endif %}
+        {% if location.location_name %} <span style="color:#4a4a5a">›</span> <span style="color:#a0a0c0">{{ location.location_name }}</span>{% endif %}
+        {% if location.rack %} <span style="color:#4a4a5a">›</span>{% endif %}
+      </div>
+      <div class="hero-name">{{ location.rack }}</div>
+      {% else %}
+      <div class="hero-name">{{ location.name }}</div>
+      {% endif %}
+      {% if location.description %}
+      <div class="hero-desc">{{ location.description }}</div>
+      {% endif %}
+      <div class="hero-meta">
+        <span class="h-badge {% if location.is_active %}badge-active{% else %}badge-inactive{% endif %}">
+          {% if location.is_active %}Active{% else %}Inactive{% endif %}
+        </span>
+        {% if out_count > 0 %}
+        <span class="h-badge badge-out">{{ out_count }} out of stock</span>
+        {% endif %}
+        {% if low_count > 0 %}
+        <span class="h-badge badge-low">{{ low_count }} low stock</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="hero-kpis">
+      <div class="kpi">
+        <div class="kpi-num kpi-units">{{ total_units }}</div>
+        <div class="kpi-lbl">Total Units</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num kpi-skus">{{ total_skus }}</div>
+        <div class="kpi-lbl">SKUs</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num kpi-out">{{ out_count }}</div>
+        <div class="kpi-lbl">Out of Stock</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-num kpi-low">{{ low_count }}</div>
+        <div class="kpi-lbl">Low Stock</div>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <a href="/inventory/stock-in/?location={{ location.id }}" class="btn-in">📥 Stock In</a>
+      <a href="/inventory/transfer/?from={{ location.id }}" class="btn-xfer">🔄 Transfer</a>
+      <a href="/locations/{{ location.id }}/edit/" class="btn-edit">✏️ Edit</a>
+    </div>
+  </div>
+
+  <!-- 7-day transfer activity chart -->
+  <div class="chart-card">
+    <h3>📦 Transfer Activity — Last 7 Days</h3>
+    <div class="bar-chart">
+      {% for day in trend %}
+      <div class="bar-col">
+        <div class="bar-wrap" style="gap:2px">
+          <div class="bar-in"  style="height:{% widthratio day.in  max_trend 80 %}px"></div>
+          <div class="bar-out" style="height:{% widthratio day.out max_trend 80 %}px"></div>
+        </div>
+        <div class="bar-label {% if day.is_today %}today-label{% endif %}">{{ day.label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="chart-legend">
+      <div class="legend-item"><div class="legend-dot dot-in"></div>Inbound</div>
+      <div class="legend-item"><div class="legend-dot dot-out"></div>Outbound</div>
+    </div>
+  </div>
+
+  <!-- Stock snapshot + Transfer history side by side -->
+  <div class="cols-2">
+
+    <!-- Stock snapshot -->
+    <div class="table-card">
+      <div class="table-card-header">
+        <h3>📊 Stock Snapshot ({{ total_skus }} SKUs)</h3>
+        <a href="/inventory/?location={{ location.id }}" class="tch-link">Full inventory →</a>
+      </div>
+      {% if stock_levels %}
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>Brand</th>
+            <th>Qty</th>
+            <th>Reorder</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sl in stock_levels %}
+          <tr>
+            <td>
+              <span style="font-weight:600;font-size:.82rem">{{ sl.product.product_name|truncatechars:26 }}</span><br>
+              <span class="sku">{{ sl.product.sku_code }}</span>
+            </td>
+            <td>
+              <span class="brand-pill brand-{{ sl.product.brand|cut:' ' }}">{{ sl.product.brand }}</span>
+            </td>
+            <td>
+              <span class="qty-val
+                {% if sl.qty_on_hand <= 0 %}qty-out
+                {% elif sl.is_low %}qty-low
+                {% else %}qty-ok{% endif %}">
+                {{ sl.qty_on_hand }}
+              </span>
+            </td>
+            <td style="font-family:'Courier New',monospace;font-size:.78rem;color:#6b6b80">
+              {{ sl.product.reorder_level }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-row">
+        No stock at this location yet.
+        <a href="/inventory/stock-in/">Add stock →</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Recent transfers -->
+    <div class="table-card">
+      <div class="table-card-header">
+        <h3>🔄 Recent Transfers (last 40)</h3>
+        <a href="/inventory/transfer/log/?location={{ location.id }}" class="tch-link">Full log →</a>
+      </div>
+      {% if recent_transfers %}
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Product</th>
+            <th>Dir</th>
+            <th>Other Location</th>
+            <th>Qty</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for t in recent_transfers %}
+          <tr>
+            <td class="ts">{{ t.transferred_at|date:"d M" }}<br>{{ t.transferred_at|date:"H:i" }}</td>
+            <td>
+              <span style="font-size:.8rem;font-weight:600">{{ t.product.product_name|truncatechars:20 }}</span><br>
+              <span class="sku">{{ t.product.sku_code }}</span>
+            </td>
+            <td>
+              {% if t.to_location == location %}
+              <span class="dir-in">▲ IN</span>
+              {% else %}
+              <span class="dir-out">▼ OUT</span>
+              {% endif %}
+            </td>
+            <td style="font-size:.78rem;color:#a0a0c0">
+              {% if t.to_location == location %}
+                {{ t.from_location.name }}
+              {% else %}
+                {{ t.to_location.name }}
+              {% endif %}
+            </td>
+            <td><span class="qty-badge">{{ t.quantity }}</span></td>
+            <td><span class="reason-pill pill-{{ t.reason }}">{{ t.get_reason_display|truncatechars:16 }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-row">
+        No transfers yet for this location.
+        <a href="/inventory/transfer/">Make a transfer →</a>
+      </div>
+      {% endif %}
+    </div>
+
+  </div><!-- /cols-2 -->
+
+</div>
+</body>
+</html>

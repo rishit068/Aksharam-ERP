@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movement Log — Pacific Retail</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+  a { color: #4a9eff; text-decoration: none; }
+
+  .topbar {
+    background: #16161f; border-bottom: 1px solid #2a2a3a;
+    padding: 14px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .topbar h1 { font-size: 1.15rem; font-weight: 800; color: #4a9eff; }
+  .spacer { flex: 1; }
+  .nav a {
+    padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+    border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+  }
+  .nav a:hover { border-color: #4a9eff; color: #e8e8f0; }
+
+  .filters {
+    padding: 16px 24px; background: #16161f; border-bottom: 1px solid #2a2a3a;
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  }
+  .filters input, .filters select {
+    padding: 9px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+    border-radius: 8px; color: #e8e8f0; font-size: .88rem; outline: none;
+  }
+  .filters input:focus, .filters select:focus { border-color: #4a9eff; }
+  .filters input[name=q] { min-width: 180px; flex: 1; }
+  .filter-btn { padding: 9px 16px; background: #4a9eff; color: #000; border: none; border-radius: 8px; font-weight: 700; font-size: .88rem; cursor: pointer; }
+  .export-btn { padding: 9px 16px; background: #16161f; color: #00d26a; border: 1px solid #00d26a; border-radius: 8px; font-weight: 700; font-size: .88rem; text-decoration: none; display: inline-block; }
+  .export-btn:hover { background: #003d1e; }
+  .clear-link { color: #6b6b80; font-size: .83rem; }
+
+  .table-wrap { overflow-x: auto; padding: 0 24px 80px; }
+  table { width: 100%; border-collapse: collapse; font-size: .87rem; margin-top: 16px; }
+  thead th {
+    background: #16161f; border-bottom: 2px solid #2a2a3a; padding: 11px 13px;
+    text-align: left; font-size: .72rem; letter-spacing: .08em; color: #6b6b80;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid #1a1a24; transition: background .1s; }
+  tbody tr:hover { background: #16161f; }
+  tbody td { padding: 11px 13px; vertical-align: middle; }
+
+  .type-pill {
+    display: inline-block; padding: 3px 9px; border-radius: 20px;
+    font-size: .72rem; font-weight: 700; letter-spacing: .05em; white-space: nowrap;
+  }
+  .pill-STOCK_IN   { background: #003d1e; color: #00d26a; }
+  .pill-DISPATCH   { background: #1a1a2e; color: #4a9eff; }
+  .pill-ADJUSTMENT { background: #1a1200; color: #ffd166; }
+  .pill-DAMAGE     { background: #3d0000; color: #ff4545; }
+  .pill-RECOUNT    { background: #0a001a; color: #c080ff; }
+  .pill-RETURN     { background: #001a1a; color: #00d4d4; }
+
+  .qty-pos { color: #00d26a; font-weight: 800; font-size: 1rem; }
+  .qty-neg { color: #ff4545; font-weight: 800; font-size: 1rem; }
+  .sku { font-family: 'Courier New', monospace; font-size: .82rem; color: #ffd166; }
+  .ref { font-family: 'Courier New', monospace; font-size: .8rem; color: #6b6b80; }
+  .ts  { color: #6b6b80; font-size: .8rem; white-space: nowrap; }
+  .empty { text-align: center; padding: 60px; color: #6b6b80; font-size: 1.05rem; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📋 Stock Movement Log</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/inventory/">← Dashboard</a>
+    <a href="/inventory/stock-in/">Stock In</a>
+    <a href="/inventory/adjust/">Adjust</a>
+  </div>
+</div>
+
+<form method="get" class="filters">
+  <input name="q" type="text" placeholder="Search SKU, product, reference, worker…"
+         value="{{ q }}" autocomplete="off">
+  <select name="type">
+    <option value="">All types</option>
+    {% for val, label in move_types %}
+    <option value="{{ val }}" {% if selected_type == val %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select name="location">
+    <option value="">All locations</option>
+    {% for loc in locations %}
+    <option value="{{ loc.id }}" {% if selected_location == loc.id|stringformat:"s" %}selected{% endif %}>{{ loc.name }}</option>
+    {% endfor %}
+  </select>
+  <input name="date" type="date" value="{{ date_f }}" title="Filter by date">
+  <button type="submit" class="filter-btn">Filter</button>
+  <a href="/inventory/movements/" class="clear-link">Clear</a>
+  <a href="/inventory/movements/export/?q={{ q }}&type={{ selected_type }}&location={{ selected_location }}&date={{ date_f }}"
+     class="export-btn">Export .xlsx</a>
+</form>
+
+<div class="table-wrap">
+{% if movements %}
+<table>
+  <thead>
+    <tr>
+      <th>Timestamp</th>
+      <th>Type</th>
+      <th>Product</th>
+      <th>SKU</th>
+      <th>Location</th>
+      <th>Qty</th>
+      <th>Reference</th>
+      <th>By</th>
+      <th>Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for m in movements %}
+    <tr>
+      <td class="ts">
+        {{ m.timestamp|date:"d M Y" }}<br>
+        {{ m.timestamp|date:"H:i:s" }}
+      </td>
+      <td>
+        <span class="type-pill pill-{{ m.movement_type }}">
+          {{ m.get_movement_type_display }}
+        </span>
+      </td>
+      <td style="font-weight:600">{{ m.product.product_name }}</td>
+      <td class="sku">{{ m.product.sku_code }}</td>
+      <td style="color:#a0a0c0">{{ m.location.name }}</td>
+      <td>
+        {% if m.qty_change >= 0 %}
+          <span class="qty-pos">+{{ m.qty_change }}</span>
+        {% else %}
+          <span class="qty-neg">{{ m.qty_change }}</span>
+        {% endif %}
+      </td>
+      <td class="ref">{{ m.reference|default:"—" }}</td>
+      <td style="color:#6b6b80;font-size:.83rem">{{ m.performed_by|default:"—" }}</td>
+      <td style="color:#6b6b80;font-size:.82rem;max-width:180px">{{ m.notes|truncatechars:60|default:"" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if movements|length == 1000 %}
+<p style="text-align:center;color:#6b6b80;padding:16px;font-size:.85rem">
+  Showing first 1000 results — use filters to narrow down.
+</p>
+{% endif %}
+{% else %}
+  <div class="empty">No movements found. {% if q or selected_type or selected_location or date_f %}<a href="/inventory/movements/">Clear filters</a>{% endif %}</div>
+{% endif %}
+</div>
+
+</body>
+</html>

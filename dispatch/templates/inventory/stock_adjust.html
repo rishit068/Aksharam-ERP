@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Adjustment — Pacific Retail</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+  a { color: #4a9eff; text-decoration: none; }
+  .topbar {
+    background: #16161f; border-bottom: 1px solid #2a2a3a;
+    padding: 14px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .topbar h1 { font-size: 1.15rem; font-weight: 800; color: #ffd166; }
+  .spacer { flex: 1; }
+  .nav a {
+    padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+    border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+  }
+  .nav a:hover { border-color: #4a9eff; color: #e8e8f0; }
+
+  .page { max-width: 560px; margin: 40px auto; padding: 0 24px 80px; }
+  .card {
+    background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px; padding: 28px;
+    display: flex; flex-direction: column; gap: 20px;
+  }
+  .card h2 { font-size: 1.2rem; font-weight: 700; color: #ffd166; }
+  .card p  { color: #6b6b80; font-size: .9rem; line-height: 1.5; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: .75rem; font-weight: 700; letter-spacing: .08em; color: #6b6b80; text-transform: uppercase; }
+  .field input, .field select, .field textarea {
+    padding: 13px 15px; background: #0a0a0f; border: 2px solid #2a2a3a;
+    border-radius: 10px; color: #e8e8f0; font-size: 1rem; outline: none;
+    transition: border-color .2s; font-family: inherit;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: #ffd166; }
+  .field select option { background: #16161f; }
+  .field textarea { resize: vertical; min-height: 70px; }
+
+  /* Adjustment type cards */
+  .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .type-card {
+    border: 2px solid #2a2a3a; border-radius: 10px; padding: 12px 14px;
+    cursor: pointer; transition: border-color .15s, background .15s;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .type-card:hover { border-color: #ffd166; background: #1a1a00; }
+  .type-card input[type=radio] { display: none; }
+  .type-card.selected { border-color: #ffd166; background: #1a1a00; }
+  .type-card-title { font-size: .88rem; font-weight: 700; color: #e8e8f0; }
+  .type-card-desc  { font-size: .75rem; color: #6b6b80; line-height: 1.4; }
+
+  /* Direction toggle */
+  .dir-toggle { display: flex; gap: 0; border: 2px solid #2a2a3a; border-radius: 10px; overflow: hidden; }
+  .dir-btn {
+    flex: 1; padding: 12px; border: none; background: #0a0a0f; color: #6b6b80;
+    font-size: 1rem; font-weight: 700; cursor: pointer; transition: background .15s, color .15s;
+  }
+  .dir-btn.active-add { background: #003d1e; color: #00d26a; }
+  .dir-btn.active-rem { background: #3d0000; color: #ff4545; }
+
+  .submit-btn {
+    padding: 16px; background: #ffd166; color: #000; border: none;
+    border-radius: 10px; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+  }
+  .submit-btn:hover { background: #ffe08a; }
+  .msg-ok  { padding: 14px 18px; background: #003d1e; border: 1px solid #00d26a; border-radius: 10px; color: #00d26a; font-weight: 600; }
+  .msg-err { padding: 14px 18px; background: #3d0000; border: 1px solid #ff4545; border-radius: 10px; color: #ff7777; font-weight: 600; }
+
+  #dir-section { display: block; }
+  #recount-note { display: none; color: #ffd166; font-size: .83rem; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>⚖ Stock Adjustment</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/inventory/">← Dashboard</a>
+    <a href="/inventory/stock-in/">Stock In</a>
+    <a href="/inventory/movements/">Movements</a>
+  </div>
+</div>
+
+<div class="page">
+  <div class="card">
+    <div>
+      <h2>Adjust Stock</h2>
+      <p>Use for manual corrections, damage write-offs, physical recounts, or returns. Every adjustment is permanently logged.</p>
+    </div>
+
+    {% if message %}<div class="msg-ok">{{ message }}</div>{% endif %}
+    {% if error   %}<div class="msg-err">{{ error }}</div>{% endif %}
+
+    <form method="post" id="adj-form">
+      {% csrf_token %}
+      <div style="display:flex;flex-direction:column;gap:16px">
+
+        <div class="field">
+          <label>Product *</label>
+          <select name="product" required>
+            <option value="">— Select product —</option>
+            {% for p in products %}
+            <option value="{{ p.pk }}">{{ p.brand }} · {{ p.product_name }} ({{ p.sku_code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Location / Zone *</label>
+          <select name="location" required>
+            <option value="">— Select location —</option>
+            {% for loc in locations %}
+            <option value="{{ loc.pk }}">{{ loc.name }}{% if loc.description %} — {{ loc.description }}{% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Adjustment Type *</label>
+          <div class="type-grid" id="type-grid">
+            {% for val, label in adjust_types %}
+            <label class="type-card {% if forloop.first %}selected{% endif %}">
+              <input type="radio" name="adj_type" value="{{ val }}"
+                     {% if forloop.first %}checked{% endif %}
+                     onchange="onTypeChange('{{ val }}')">
+              <span class="type-card-title">{{ label }}</span>
+              <span class="type-card-desc">
+                {% if val == 'ADJUSTMENT' %}Add or remove any number of units manually.
+                {% elif val == 'DAMAGE' %}Write off damaged units — always removes stock.
+                {% elif val == 'RECOUNT' %}Set the exact quantity after a physical count.
+                {% elif val == 'RETURN' %}Customer return received back into stock.
+                {% endif %}
+              </span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="field" id="dir-section">
+          <label>Direction</label>
+          <div class="dir-toggle">
+            <button type="button" id="btn-add" class="dir-btn active-add" onclick="setDir('add')">＋ Add</button>
+            <button type="button" id="btn-rem" class="dir-btn"            onclick="setDir('remove')">－ Remove</button>
+          </div>
+          <input type="hidden" name="direction" id="dir-input" value="add">
+        </div>
+
+        <div class="field">
+          <label id="qty-label">Quantity *</label>
+          <input type="number" name="quantity" min="0" step="1" placeholder="e.g. 10" required>
+          <span id="recount-note">Enter the actual physical count — the system will calculate the difference.</span>
+        </div>
+
+        <div class="field">
+          <label>Performed By</label>
+          <input type="text" name="performed_by" placeholder="Your name or worker ID" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label>Reason / Notes *</label>
+          <textarea name="notes" placeholder="Describe why this adjustment is being made…" required></textarea>
+        </div>
+
+        <button type="submit" class="submit-btn">Save Adjustment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function onTypeChange(val) {
+  document.querySelectorAll('.type-card').forEach(c => c.classList.remove('selected'));
+  const radio = document.querySelector(`input[value="${val}"]`);
+  if (radio) radio.closest('.type-card').classList.add('selected');
+
+  const dirSection = document.getElementById('dir-section');
+  const recountNote = document.getElementById('recount-note');
+  const qtyLabel = document.getElementById('qty-label');
+
+  if (val === 'DAMAGE') {
+    dirSection.style.display = 'none';
+    setDir('remove');
+    recountNote.style.display = 'none';
+    qtyLabel.textContent = 'Quantity Damaged *';
+  } else if (val === 'RECOUNT') {
+    dirSection.style.display = 'none';
+    recountNote.style.display = 'block';
+    qtyLabel.textContent = 'Actual Count *';
+  } else if (val === 'RETURN') {
+    dirSection.style.display = 'none';
+    setDir('add');
+    recountNote.style.display = 'none';
+    qtyLabel.textContent = 'Quantity Returned *';
+  } else {
+    dirSection.style.display = 'block';
+    recountNote.style.display = 'none';
+    qtyLabel.textContent = 'Quantity *';
+  }
+}
+
+function setDir(d) {
+  document.getElementById('dir-input').value = d;
+  document.getElementById('btn-add').className = 'dir-btn' + (d === 'add' ? ' active-add' : '');
+  document.getElementById('btn-rem').className = 'dir-btn' + (d === 'remove' ? ' active-rem' : '');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workers — Pacific Retail</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+a { color: #4a9eff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  background: #16161f; border-bottom: 1px solid #2a2a3a;
+  padding: 13px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 800; color: #00d4a0; }
+.spacer { flex: 1; }
+.nav a {
+  padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+}
+.nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+.nav a.nav-primary {
+  background: #00d4a0; color: #000; border-color: #00d4a0; font-weight: 700;
+}
+.nav a.nav-primary:hover { opacity: .85; }
+
+.page-wrap { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+/* Stats */
+.stats-strip { display: flex; gap: 14px; margin-bottom: 22px; flex-wrap: wrap; }
+.stat-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 12px;
+  padding: 14px 20px; min-width: 130px;
+}
+.s-label { font-size: .68rem; font-weight: 700; color: #6b6b80;
+  text-transform: uppercase; letter-spacing: .09em; }
+.s-val { font-size: 1.6rem; font-weight: 900; color: #00d4a0;
+  font-family: 'Courier New', monospace; margin-top: 2px; }
+.s-val.muted { color: #6b6b80; }
+
+/* Tabs */
+.status-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+.tab {
+  padding: 7px 16px; border-radius: 8px; font-size: .83rem; font-weight: 700;
+  border: 1px solid #2a2a3a; color: #6b6b80; text-decoration: none; transition: all .15s;
+}
+.tab:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+.tab.active { background: #00d4a0; color: #000; border-color: #00d4a0; }
+
+/* Filter bar */
+.filter-bar {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 14px;
+  padding: 14px 18px; display: flex; gap: 10px; flex-wrap: wrap;
+  align-items: flex-end; margin-bottom: 18px;
+}
+.f-group { display: flex; flex-direction: column; gap: 4px; }
+.f-group label { font-size: .68rem; font-weight: 700; color: #6b6b80;
+  text-transform: uppercase; letter-spacing: .08em; }
+.filter-bar input {
+  padding: 8px 12px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #e8e8f0; font-size: .88rem; outline: none;
+  transition: border-color .2s; min-width: 200px;
+}
+.filter-bar input:focus { border-color: #00d4a0; }
+.filter-btn {
+  padding: 8px 18px; background: #00d4a0; color: #000; border: none;
+  border-radius: 8px; font-size: .88rem; font-weight: 800; cursor: pointer;
+  align-self: flex-end;
+}
+.filter-btn:hover { opacity: .85; }
+.clear-btn {
+  padding: 8px 14px; background: transparent; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; cursor: pointer;
+  align-self: flex-end; text-decoration: none; transition: border-color .15s;
+}
+.clear-btn:hover { border-color: #ff4545; color: #ff4545; text-decoration: none; }
+
+/* Worker grid */
+.worker-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;
+}
+
+.worker-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 14px;
+  padding: 18px; transition: border-color .15s; display: flex; flex-direction: column; gap: 12px;
+}
+.worker-card:hover { border-color: #4a9eff44; }
+.worker-card.inactive { opacity: .45; }
+
+.wc-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.wc-avatar {
+  width: 44px; height: 44px; border-radius: 50%; background: #0a1a2e;
+  border: 2px solid #1a3a5e; display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem; font-weight: 900; color: #4a9eff; flex-shrink: 0;
+  font-family: 'Courier New', monospace;
+}
+.wc-avatar.active-today { border-color: #00d4a0; background: #001a14; color: #00d4a0; }
+
+.wc-info { flex: 1; min-width: 0; }
+.wc-name { font-size: .95rem; font-weight: 700; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.wc-id   { font-family: 'Courier New', monospace; font-size: .75rem; color: #ffd166; margin-top: 2px; }
+
+.status-badge {
+  display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: .68rem; font-weight: 700;
+  white-space: nowrap; flex-shrink: 0;
+}
+.status-on  { background: #001a14; color: #00d4a0; border: 1px solid #00d4a044; }
+.status-off { background: #1a1a1a; color: #6b6b80; border: 1px solid #2a2a3a; }
+
+.wc-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.wc-stat { background: #0a0a0f; border-radius: 8px; padding: 8px 6px; text-align: center; }
+.wc-stat .ws-num { font-size: 1.1rem; font-weight: 900; font-family: 'Courier New', monospace; }
+.wc-stat .ws-lbl { font-size: .6rem; color: #6b6b80; text-transform: uppercase;
+  letter-spacing: .06em; margin-top: 1px; }
+.num-today  { color: #00d4a0; }
+.num-week   { color: #4a9eff; }
+.num-total  { color: #a0a0c0; }
+
+.wc-last { font-size: .74rem; color: #6b6b80; }
+.wc-last span { color: #a0a0c0; }
+
+.wc-actions { display: flex; gap: 6px; }
+.profile-btn {
+  flex: 1; padding: 7px; background: #0a1a2e; border: 1px solid #1a3a5e;
+  border-radius: 8px; color: #4a9eff; font-size: .78rem; font-weight: 700;
+  text-align: center; text-decoration: none; transition: border-color .15s;
+}
+.profile-btn:hover { border-color: #4a9eff; text-decoration: none; }
+.edit-btn-sm {
+  padding: 7px 10px; background: transparent; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .78rem; font-weight: 700;
+  text-decoration: none; transition: border-color .15s; white-space: nowrap;
+}
+.edit-btn-sm:hover { border-color: #e8e8f0; color: #e8e8f0; text-decoration: none; }
+.toggle-btn-sm {
+  padding: 7px 10px; background: transparent; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .78rem; font-weight: 700;
+  cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.toggle-btn-sm.deactivate:hover { border-color: #ff4545; color: #ff4545; }
+.toggle-btn-sm.activate:hover   { border-color: #00d4a0; color: #00d4a0; }
+
+.empty { text-align: center; padding: 64px; color: #6b6b80; }
+
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  padding: 12px 20px; border-radius: 10px; font-size: .88rem; font-weight: 700;
+  opacity: 0; transform: translateY(8px); transition: all .25s; pointer-events: none; z-index: 999;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast-ok  { background: #003d1e; border: 1px solid #00d26a; color: #00d26a; }
+.toast-err { background: #3d0000; border: 1px solid #ff4545; color: #ff4545; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>👷 Workers</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/workers/add/" class="nav-primary">+ Add Worker</a>
+    <a href="/inventory/">Inventory</a>
+    <a href="/dashboard/">Dashboard</a>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+  <div class="stats-strip">
+    <div class="stat-card">
+      <div class="s-label">Active</div>
+      <div class="s-val">{{ active_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Inactive</div>
+      <div class="s-val muted">{{ inactive_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Showing</div>
+      <div class="s-val">{{ rows|length }}</div>
+    </div>
+  </div>
+
+  <div class="status-tabs">
+    <a href="?status=active{% if q %}&q={{ q }}{% endif %}"
+       class="tab {% if sel_status == 'active' %}active{% endif %}">Active ({{ active_count }})</a>
+    <a href="?status=inactive{% if q %}&q={{ q }}{% endif %}"
+       class="tab {% if sel_status == 'inactive' %}active{% endif %}">Inactive ({{ inactive_count }})</a>
+    <a href="?status=all{% if q %}&q={{ q }}{% endif %}"
+       class="tab {% if sel_status == 'all' %}active{% endif %}">All</a>
+  </div>
+
+  <form method="get" class="filter-bar">
+    <input type="hidden" name="status" value="{{ sel_status }}">
+    <div class="f-group">
+      <label>Search</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Worker ID or name…">
+    </div>
+    <button type="submit" class="filter-btn">Search</button>
+    {% if q %}<a href="?status={{ sel_status }}" class="clear-btn">✕ Clear</a>{% endif %}
+  </form>
+
+  {% if rows %}
+  <div class="worker-grid">
+    {% for row in rows %}
+    <div class="worker-card{% if not row.worker.is_active %} inactive{% endif %}"
+         id="card-{{ row.worker.id }}">
+
+      <div class="wc-header">
+        <div class="wc-avatar {% if row.today_dispatch > 0 %}active-today{% endif %}">
+          {{ row.worker.name|slice:":1"|upper }}
+        </div>
+        <div class="wc-info">
+          <div class="wc-name">{{ row.worker.name }}</div>
+          <div class="wc-id">{{ row.worker.worker_id }}</div>
+        </div>
+        <span class="status-badge {% if row.worker.is_active %}status-on{% else %}status-off{% endif %}"
+              id="badge-{{ row.worker.id }}">
+          {% if row.worker.is_active %}Active{% else %}Inactive{% endif %}
+        </span>
+      </div>
+
+      <div class="wc-stats">
+        <div class="wc-stat">
+          <div class="ws-num num-today">{{ row.today_dispatch }}</div>
+          <div class="ws-lbl">Today</div>
+        </div>
+        <div class="wc-stat">
+          <div class="ws-num num-week">{{ row.week_dispatch }}</div>
+          <div class="ws-lbl">7 Days</div>
+        </div>
+        <div class="wc-stat">
+          <div class="ws-num num-total">{{ row.total_dispatch }}</div>
+          <div class="ws-lbl">All Time</div>
+        </div>
+      </div>
+
+      <div class="wc-last">
+        {% if row.last_active %}
+          Last active: <span>{{ row.last_active|date:"d M Y, H:i" }}</span>
+        {% else %}
+          <span>No dispatch records yet</span>
+        {% endif %}
+      </div>
+
+      <div class="wc-actions">
+        <a href="/workers/{{ row.worker.id }}/" class="profile-btn">📊 Profile</a>
+        <a href="/workers/{{ row.worker.id }}/edit/" class="edit-btn-sm">Edit</a>
+        <button class="toggle-btn-sm {% if row.worker.is_active %}deactivate{% else %}activate{% endif %}"
+                onclick="toggleWorker({{ row.worker.id }}, this)">
+          {% if row.worker.is_active %}Off{% else %}On{% endif %}
+        </button>
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <p style="font-size:2rem;margin-bottom:8px">👷</p>
+    {% if q %}
+      No workers match "{{ q }}". <a href="?status={{ sel_status }}" style="color:#00d4a0">Clear →</a>
+    {% else %}
+      No workers yet. <a href="/workers/add/" style="color:#00d4a0">Add your first worker →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function showToast(msg, ok) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (ok ? 'toast-ok' : 'toast-err');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+async function toggleWorker(id, btn) {
+  btn.disabled = true;
+  try {
+    const r = await fetch(`/workers/${id}/toggle/`, { method: 'POST',
+      headers: {'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json'} });
+    const d = await r.json();
+    if (!d.ok) { showToast('Error.', false); btn.disabled = false; return; }
+
+    const card  = document.getElementById(`card-${id}`);
+    const badge = document.getElementById(`badge-${id}`);
+    if (d.is_active) {
+      card.classList.remove('inactive');
+      badge.className   = 'status-badge status-on';
+      badge.textContent = 'Active';
+      btn.className     = 'toggle-btn-sm deactivate';
+      btn.textContent   = 'Off';
+      showToast('Worker activated.', true);
+    } else {
+      card.classList.add('inactive');
+      badge.className   = 'status-badge status-off';
+      badge.textContent = 'Inactive';
+      btn.className     = 'toggle-btn-sm activate';
+      btn.textContent   = 'On';
+      showToast('Worker deactivated.', true);
+    }
+    btn.disabled = false;
+  } catch(e) { showToast('Network error.', false); btn.disabled = false; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Returns Scanner — Pacific Retail</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0a0a0f; --surface:#16161f; --border:#2a2a3a; --text:#e8e8f0;
+    --muted:#6b6b80; --accent:#4a9eff; --green:#00d26a; --green-bg:#003d1e;
+    --red:#ff4545; --red-bg:#3d0000; --yellow:#ffd166; --orange:#ff9800;
+    --purple:#c084fc; --purple-bg:#1a0033;
+  }
+  html,body { height:100%; background:var(--bg); color:var(--text);
+    font-family:'Segoe UI',system-ui,sans-serif; }
+
+  /* ── Login ── */
+  #worker-screen {
+    display:flex; flex-direction:column; align-items:center;
+    justify-content:center; min-height:100vh; padding:24px; gap:14px;
+  }
+  .logo { font-size:2rem; font-weight:800; color:var(--purple); letter-spacing:-1px; }
+  #worker-screen h1 { font-size:1.4rem; font-weight:700; text-align:center; }
+  #worker-screen p  { color:var(--muted); font-size:.9rem; text-align:center; }
+  .input-group { width:100%; max-width:380px; display:flex; flex-direction:column; gap:10px; }
+  .field-label { font-size:.72rem; font-weight:700; color:var(--muted); letter-spacing:.08em;
+    text-transform:uppercase; margin-bottom:2px; }
+  .big-input,.big-select {
+    width:100%; padding:15px 16px; background:var(--surface); border:2px solid var(--border);
+    border-radius:12px; color:var(--text); font-size:1.05rem; outline:none;
+    transition:border-color .2s; appearance:none; font-family:inherit;
+  }
+  .big-input:focus,.big-select:focus { border-color:var(--purple); }
+  .big-btn {
+    width:100%; padding:17px; border:none; border-radius:12px; font-size:1.1rem;
+    font-weight:700; cursor:pointer; transition:opacity .15s; font-family:inherit;
+  }
+  .big-btn:active { opacity:.75; }
+  .btn-purple { background:var(--purple); color:#000; }
+
+  /* ── Main scan screen ── */
+  #scan-screen { display:none; min-height:100vh; flex-direction:column; }
+
+  .topbar {
+    background:var(--surface); border-bottom:1px solid var(--border);
+    padding:10px 14px; display:flex; align-items:center;
+    justify-content:space-between; gap:8px; flex-wrap:wrap;
+  }
+  .worker-tag { background:var(--border); border-radius:8px; padding:5px 10px;
+    font-size:.78rem; font-weight:600; color:var(--purple); }
+  .loc-tag { background:#1a0033; border:1px solid var(--purple); border-radius:8px;
+    padding:5px 10px; font-size:.78rem; font-weight:600; color:var(--purple); }
+  .logout-btn { padding:7px 12px; background:transparent; border:1px solid var(--border);
+    border-radius:8px; color:var(--muted); font-size:.78rem; cursor:pointer; }
+  .nav-links { display:flex; gap:6px; flex-wrap:wrap; }
+  .nav-links a { padding:7px 12px; background:var(--surface); border:1px solid var(--border);
+    border-radius:8px; color:var(--muted); font-size:.78rem; text-decoration:none; }
+  .nav-links a:hover { border-color:var(--accent); color:var(--text); }
+
+  /* Camera */
+  #camera-section { background:#000; }
+  #reader { width:100%; }
+  #camera-error { display:none; padding:16px; background:#1a1000;
+    border-bottom:2px solid var(--yellow); color:var(--yellow); font-size:.88rem; text-align:center; }
+
+  /* Slots */
+  .slots-area { padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+  .slot {
+    background:var(--surface); border:2px dashed var(--border);
+    border-radius:12px; padding:13px; display:flex; flex-direction:column; gap:4px;
+    transition:border-color .2s,background .2s;
+  }
+  .slot.filled  { border-style:solid; border-color:var(--purple); background:#100020; }
+  .slot.waiting { border-color:var(--yellow); }
+  .slot-label { font-size:.68rem; font-weight:700; letter-spacing:.1em;
+    color:var(--muted); text-transform:uppercase; }
+  .slot-value { font-size:1.1rem; font-weight:700; color:var(--text); word-break:break-all; }
+  .slot-sub   { font-size:.8rem; color:var(--muted); }
+  /* Original dispatch info box */
+  #orig-box {
+    display:none; background:#0a1520; border:1px solid #2a4060; border-radius:10px;
+    padding:12px 14px; margin:0 14px; font-size:.84rem; line-height:1.6;
+  }
+  #orig-box .orig-label { font-size:.68rem; font-weight:700; letter-spacing:.1em;
+    color:var(--accent); text-transform:uppercase; margin-bottom:4px; }
+  #orig-box .orig-val   { color:var(--text); }
+
+  /* Manual input */
+  .manual-area { padding:0 14px 10px; display:flex; flex-direction:column; gap:7px; }
+  .manual-area label { font-size:.72rem; color:var(--muted); font-weight:600; letter-spacing:.05em; }
+  .manual-row { display:flex; gap:8px; }
+  .manual-row .big-input { flex:1; padding:12px 14px; font-size:.9rem; }
+  .manual-row .big-btn   { flex-shrink:0; padding:12px 16px; font-size:.9rem; width:auto; }
+
+  /* Reason + Disposition selector */
+  .form-section { padding:0 14px 10px; display:flex; flex-direction:column; gap:8px; }
+  .form-section-title { font-size:.68rem; font-weight:700; letter-spacing:.1em;
+    color:var(--muted); text-transform:uppercase; }
+  .reason-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .reason-btn {
+    padding:10px 8px; background:var(--surface); border:2px solid var(--border);
+    border-radius:10px; color:var(--text); font-size:.82rem; font-weight:600;
+    cursor:pointer; text-align:center; line-height:1.3; transition:border-color .15s,background .15s;
+  }
+  .reason-btn:active { opacity:.75; }
+  .reason-btn.selected { border-color:var(--purple); background:#1a0033; color:var(--purple); }
+  .disp-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
+  .disp-btn {
+    padding:10px 8px; background:var(--surface); border:2px solid var(--border);
+    border-radius:10px; color:var(--text); font-size:.82rem; font-weight:600;
+    cursor:pointer; text-align:center; transition:border-color .15s,background .15s;
+  }
+  .disp-btn.selected-RESTOCK    { border-color:var(--green);  background:var(--green-bg);  color:var(--green);  }
+  .disp-btn.selected-DAMAGE_WOFF{ border-color:var(--red);    background:var(--red-bg);    color:var(--red);    }
+  .disp-btn.selected-HOLD_QC    { border-color:var(--yellow); background:#1a1000;          color:var(--yellow); }
+  .disp-btn.selected-DISCARD    { border-color:var(--muted);  background:#1a1a1a;          color:var(--muted);  }
+
+  .notes-field {
+    width:100%; padding:11px 13px; background:var(--surface); border:2px solid var(--border);
+    border-radius:10px; color:var(--text); font-size:.88rem; outline:none;
+    font-family:inherit; resize:none; min-height:56px; transition:border-color .2s;
+  }
+  .notes-field:focus { border-color:var(--purple); }
+
+  .submit-btn {
+    width:100%; padding:16px; background:var(--purple); color:#000; border:none;
+    border-radius:12px; font-size:1.1rem; font-weight:700; cursor:pointer;
+    opacity:.4; transition:opacity .2s;
+  }
+  .submit-btn.ready { opacity:1; }
+
+  /* ── Full-screen result overlays ── */
+  .result-overlay {
+    display:none; position:fixed; inset:0; z-index:100;
+    flex-direction:column; align-items:center; justify-content:center;
+    padding:28px 22px; gap:14px; text-align:center;
+  }
+  .result-overlay.show { display:flex; }
+  #result-ok   { background:#100020; }
+  #result-warn { background:#1a1000; }
+  #result-err  { background:var(--red-bg); }
+
+  .result-icon  { font-size:5rem; line-height:1; }
+  .result-title { font-size:2.6rem; font-weight:900; letter-spacing:-1px; }
+  .title-ok   { color:var(--purple); }
+  .title-warn { color:var(--yellow); }
+  .title-err  { color:var(--red); }
+  .result-product { font-size:1.3rem; font-weight:700; color:var(--text); }
+  .result-detail  { font-size:.92rem; color:var(--muted); line-height:1.6; }
+  .result-photo   { max-width:120px; max-height:120px; border-radius:10px;
+    object-fit:cover; border:2px solid rgba(255,255,255,.15); }
+  .pill {
+    display:inline-block; padding:5px 14px; border-radius:20px;
+    font-size:.85rem; font-weight:700;
+  }
+  .pill-restock { background:var(--green-bg); color:var(--green); border:1px solid var(--green); }
+  .pill-woff    { background:var(--red-bg);   color:var(--red);   border:1px solid var(--red);   }
+  .pill-hold    { background:#1a1000; color:var(--yellow); border:1px solid var(--yellow); }
+  .pill-discard { background:#1a1a1a; color:var(--muted);  border:1px solid var(--muted);  }
+  .warn-box { background:#222000; border:1px solid var(--orange); border-radius:8px;
+    padding:10px 14px; font-size:.88rem; color:var(--orange); max-width:340px; }
+  .result-tap { font-size:.82rem; color:var(--muted); margin-top:6px; }
+
+  /* Status bar */
+  #status-bar { position:fixed; bottom:0; left:0; right:0; background:var(--surface);
+    border-top:1px solid var(--border); padding:9px 16px;
+    font-size:.8rem; color:var(--muted); text-align:center; }
+  .status-msg { transition:color .3s; }
+  .status-msg.ok  { color:var(--green); }
+  .status-msg.err { color:var(--red);   }
+  .status-msg.warn { color:var(--yellow); }
+
+  .pb80 { padding-bottom:80px; }
+</style>
+</head>
+<body>
+
+<!-- ── Worker Login ── -->
+<div id="worker-screen">
+  <div class="logo">↩ Pacific ERP</div>
+  <h1>Returns Scanner</h1>
+  <p>Enter your details to process returns</p>
+  <div class="input-group">
+    <div>
+      <div class="field-label">Worker ID *</div>
+      <input id="wid-input" class="big-input" type="text" placeholder="e.g. W001"
+             autocomplete="off" autocapitalize="characters">
+    </div>
+    <div>
+      <div class="field-label">Your Name (optional)</div>
+      <input id="wname-input" class="big-input" type="text" placeholder="e.g. Raju" autocomplete="off">
+    </div>
+    <div>
+      <div class="field-label">Location / Zone *</div>
+      <select id="location-select" class="big-select">
+        <option value="">— Select location —</option>
+        {% for loc in locations %}
+        <option value="{{ loc.id }}">{{ loc.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="big-btn btn-purple" onclick="startSession()">Start Processing Returns</button>
+  </div>
+</div>
+
+<!-- ── Main Scan Screen ── -->
+<div id="scan-screen" class="pb80">
+  <div class="topbar">
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <span class="worker-tag" id="worker-tag">Worker —</span>
+      <span class="loc-tag"    id="loc-tag">📍 —</span>
+      <div class="nav-links">
+        <a href="/">Dispatch</a>
+        <a href="/returns/records/">Return Records</a>
+        <a href="/inventory/">Inventory</a>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <div id="camera-section">
+    <div id="reader"></div>
+    <div id="camera-error">📵 Camera unavailable — use manual input below.</div>
+  </div>
+
+  <div class="slots-area">
+    <div class="slot" id="slot-order">
+      <div class="slot-label">Order ID</div>
+      <div class="slot-value" id="order-display">Waiting for scan…</div>
+      <div class="slot-sub"   id="order-platform"></div>
+    </div>
+    <div class="slot" id="slot-product">
+      <div class="slot-label">Returned Product</div>
+      <div class="slot-value" id="product-display">Waiting for scan…</div>
+      <div class="slot-sub"   id="product-sub"></div>
+    </div>
+  </div>
+
+  <!-- Original dispatch info -->
+  <div id="orig-box">
+    <div class="orig-label">Original Dispatch Record</div>
+    <div id="orig-content" class="orig-val"></div>
+  </div>
+
+  <!-- Manual input -->
+  <div class="manual-area" style="margin-top:10px">
+    <label>MANUAL / USB INPUT</label>
+    <div class="manual-row">
+      <input id="manual-input" class="big-input" type="text"
+             placeholder="Order ID or product barcode" autocomplete="off">
+      <button class="big-btn btn-purple" onclick="submitManual()">GO</button>
+    </div>
+  </div>
+
+  <!-- Return Reason -->
+  <div class="form-section" id="reason-section" style="display:none">
+    <div class="form-section-title">Return Reason *</div>
+    <div class="reason-grid">
+      {% for val, label in reasons %}
+      <button class="reason-btn" data-val="{{ val }}" onclick="selectReason('{{ val }}', this)">{{ label }}</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Disposition -->
+  <div class="form-section" id="disp-section" style="display:none">
+    <div class="form-section-title">What happens to this item? *</div>
+    <div class="disp-grid">
+      {% for val, label in dispositions %}
+      <button class="disp-btn" data-val="{{ val }}" onclick="selectDisp('{{ val }}', this)">{{ label }}</button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Notes -->
+  <div class="form-section" id="notes-section" style="display:none">
+    <div class="form-section-title">Notes (optional)</div>
+    <textarea id="notes-input" class="notes-field" rows="2"
+              placeholder="Describe condition, packaging state, missing parts…"></textarea>
+  </div>
+
+  <!-- Submit -->
+  <div style="padding:0 14px 14px" id="submit-section" style="display:none">
+    <button id="submit-btn" class="submit-btn" onclick="doConfirm()">
+      ↩ Record Return
+    </button>
+  </div>
+</div>
+
+<!-- ── Success Overlay ── -->
+<div class="result-overlay" id="result-ok" onclick="clearAndNext()">
+  <div class="result-icon">✅</div>
+  <div class="result-title title-ok">RETURN ACCEPTED</div>
+  <img id="ok-photo" class="result-photo" style="display:none" src="" alt="">
+  <div class="result-product" id="ok-product"></div>
+  <div class="result-detail"  id="ok-detail"></div>
+  <div id="ok-disp-pill"></div>
+  <div id="ok-pkg-warn" class="warn-box" style="display:none">
+    ⚠️ Packaging / box damage noted — log packaging cost loss separately.
+  </div>
+  <div id="ok-mismatch-warn" class="warn-box" style="display:none">
+    ⚠️ Returned product does NOT match original order. Flagged for review.
+  </div>
+  <div class="result-tap">Tap anywhere to process next return</div>
+</div>
+
+<!-- ── Mismatch Warning Overlay (soft) ── -->
+<div class="result-overlay" id="result-warn">
+  <div class="result-icon">⚠️</div>
+  <div class="result-title title-warn">MISMATCH</div>
+  <div class="result-detail" id="warn-detail" style="color:#ffd166;font-size:1.05rem;font-weight:600"></div>
+  <div style="display:flex;gap:10px;margin-top:8px">
+    <button onclick="proceedAnyway()" style="padding:14px 24px;background:var(--yellow);color:#000;border:none;border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer">
+      Proceed Anyway
+    </button>
+    <button onclick="clearAndNext()" style="padding:14px 24px;background:var(--surface);color:var(--muted);border:1px solid var(--border);border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer">
+      Cancel
+    </button>
+  </div>
+</div>
+
+<!-- ── Error Overlay ── -->
+<div class="result-overlay" id="result-err" onclick="clearAndNext()">
+  <div class="result-icon">🚫</div>
+  <div class="result-title title-err">ERROR</div>
+  <div class="result-detail" id="err-detail" style="color:#ff7777;font-size:1.1rem;font-weight:700"></div>
+  <div class="result-tap">Tap anywhere to try again</div>
+</div>
+
+<div id="status-bar"><span class="status-msg" id="status-msg">Ready</span></div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+// ── Audio ──────────────────────────────────────────────────────────────────────
+const ctx = new (window.AudioContext || window.webkitAudioContext)();
+function beep(freq,dur,type='square',vol=0.3){
+  try{const o=ctx.createOscillator(),g=ctx.createGain();
+  o.connect(g);g.connect(ctx.destination);o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+dur);
+  o.start();o.stop(ctx.currentTime+dur);}catch(e){}
+}
+function acceptBeep(){ beep(660,0.1); }
+function successBeep(){ beep(440,0.1);setTimeout(()=>beep(660,0.15),120);setTimeout(()=>beep(880,0.2),260); }
+function warnBeep(){ beep(300,0.25,'sawtooth'); }
+function errorBeep(){ beep(200,0.3,'sawtooth');setTimeout(()=>beep(150,0.4,'sawtooth'),150); }
+
+// ── Session ────────────────────────────────────────────────────────────────────
+let workerId='',workerName='',locationId='',locationName='';
+
+function startSession(){
+  const id=document.getElementById('wid-input').value.trim();
+  if(!id){alert('Please enter your Worker ID');return;}
+  const sel=document.getElementById('location-select');
+  workerId=id; workerName=document.getElementById('wname-input').value.trim();
+  locationId=sel.value; locationName=sel.options[sel.selectedIndex]?.text||'';
+  if(locationId==='')locationName='No location';
+  sessionStorage.setItem('rtn_workerId',workerId);
+  sessionStorage.setItem('rtn_workerName',workerName);
+  sessionStorage.setItem('rtn_locationId',locationId);
+  sessionStorage.setItem('rtn_locationName',locationName);
+  showScanScreen();
+}
+function logout(){
+  ['rtn_workerId','rtn_workerName','rtn_locationId','rtn_locationName'].forEach(k=>sessionStorage.removeItem(k));
+  workerId=workerName=locationId=locationName='';
+  document.getElementById('scan-screen').style.display='none';
+  document.getElementById('worker-screen').style.display='flex';
+}
+function showScanScreen(){
+  document.getElementById('worker-screen').style.display='none';
+  document.getElementById('scan-screen').style.display='flex';
+  document.getElementById('worker-tag').textContent='👷 '+workerId+(workerName?' · '+workerName:'');
+  document.getElementById('loc-tag').textContent='📍 '+(locationName||'No location');
+  initCamera();
+}
+window.addEventListener('DOMContentLoaded',()=>{
+  const id=sessionStorage.getItem('rtn_workerId');
+  if(id){
+    workerId=id; workerName=sessionStorage.getItem('rtn_workerName')||'';
+    locationId=sessionStorage.getItem('rtn_locationId')||'';
+    locationName=sessionStorage.getItem('rtn_locationName')||'';
+    document.getElementById('wid-input').value=workerId;
+    document.getElementById('wname-input').value=workerName;
+    if(locationId) document.getElementById('location-select').value=locationId;
+    showScanScreen();
+  }
+  document.getElementById('manual-input').addEventListener('keydown',e=>{
+    if(e.key==='Enter') submitManual();
+  });
+});
+
+// ── Scan state ─────────────────────────────────────────────────────────────────
+let scannedOrder=null, scannedProduct=null;
+let selectedReason=null, selectedDisp=null;
+let originalDispatch=null;
+let pendingMismatch=false;
+let scanning=true, lastRaw='', lastRawTime=0;
+
+function setStatus(msg,cls=''){
+  const el=document.getElementById('status-msg');
+  el.textContent=msg; el.className='status-msg '+cls;
+}
+
+async function processScan(raw){
+  raw=raw.trim(); if(!raw) return;
+  const now=Date.now();
+  if(raw===lastRaw&&now-lastRawTime<2000) return;
+  lastRaw=raw; lastRawTime=now;
+  setStatus('Identifying…');
+  try{
+    const res=await fetch('/returns/identify/',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({scan:raw}),
+    });
+    const data=await res.json();
+    if(data.type==='order'){
+      scannedOrder={value:data.value,platform:data.platform};
+      originalDispatch=data.original||null;
+      updateOrderSlot(); showOriginalBox(); acceptBeep();
+      setStatus('Order ID accepted','ok');
+    } else if(data.type==='product'){
+      scannedProduct=data;
+      updateProductSlot(); acceptBeep();
+      setStatus('Product accepted','ok');
+    } else {
+      setStatus(data.error||'Unknown scan','err'); return;
+    }
+    updateFormVisibility(); checkReady();
+  } catch(e){ setStatus('Network error','err'); }
+}
+
+function updateOrderSlot(){
+  const slot=document.getElementById('slot-order');
+  if(scannedOrder){
+    document.getElementById('order-display').textContent=scannedOrder.value;
+    document.getElementById('order-platform').textContent='🏪 '+scannedOrder.platform;
+    slot.className='slot filled';
+  } else {
+    document.getElementById('order-display').textContent='Waiting for scan…';
+    document.getElementById('order-platform').textContent='';
+    slot.className='slot'+(scannedProduct?' waiting':'');
+  }
+}
+function updateProductSlot(){
+  const slot=document.getElementById('slot-product');
+  if(scannedProduct){
+    document.getElementById('product-display').textContent=scannedProduct.name;
+    document.getElementById('product-sub').textContent=scannedProduct.sku+' · '+scannedProduct.brand;
+    slot.className='slot filled';
+  } else {
+    document.getElementById('product-display').textContent='Waiting for scan…';
+    document.getElementById('product-sub').textContent='';
+    slot.className='slot'+(scannedOrder?' waiting':'');
+  }
+}
+function showOriginalBox(){
+  const box=document.getElementById('orig-box');
+  const orig=originalDispatch;
+  if(orig){
+    document.getElementById('orig-content').innerHTML=
+      `<b>${orig.product_name}</b> (${orig.sku})<br>`+
+      `Dispatched by: ${orig.dispatched_by} on ${orig.dispatched_at}`;
+    box.style.display='block';
+  } else {
+    box.innerHTML='<div class="orig-label">Original Dispatch</div>'+
+      '<span style="color:#6b6b80">No dispatch record found for this Order ID.</span>';
+    box.style.display='block';
+  }
+}
+function updateFormVisibility(){
+  const show=!!(scannedOrder&&scannedProduct);
+  document.getElementById('reason-section').style.display=show?'':'none';
+  document.getElementById('disp-section').style.display=show?'':'none';
+  document.getElementById('notes-section').style.display=show?'':'none';
+  document.getElementById('submit-section').style.display=show?'':'none';
+}
+function checkReady(){
+  const ready=!!(scannedOrder&&scannedProduct&&selectedReason&&selectedDisp);
+  const btn=document.getElementById('submit-btn');
+  btn.classList.toggle('ready',ready);
+}
+
+function selectReason(val,btn){
+  selectedReason=val;
+  document.querySelectorAll('.reason-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  checkReady();
+}
+function selectDisp(val,btn){
+  selectedDisp=val;
+  document.querySelectorAll('.disp-btn').forEach(b=>{
+    b.className='disp-btn'; // reset
+  });
+  btn.classList.add('selected-'+val);
+  checkReady();
+}
+
+function submitManual(){
+  const input=document.getElementById('manual-input');
+  const val=input.value.trim(); if(!val) return;
+  input.value=''; processScan(val);
+}
+
+async function doConfirm(){
+  if(!scannedOrder||!scannedProduct||!selectedReason||!selectedDisp) return;
+
+  // Mismatch check
+  if(originalDispatch && scannedProduct.barcode!==originalDispatch.barcode && !pendingMismatch){
+    document.getElementById('warn-detail').textContent=
+      `Returned product (${scannedProduct.sku}) does not match original order product (${originalDispatch.sku}).\n`+
+      `Please verify before proceeding.`;
+    document.getElementById('result-warn').classList.add('show');
+    warnBeep(); return;
+  }
+
+  scanning=false; setStatus('Recording return…');
+  try{
+    const res=await fetch('/returns/confirm/',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        order_id:scannedOrder.value,
+        barcode:scannedProduct.barcode,
+        location_id:locationId,
+        worker_id:workerId, worker_name:workerName,
+        reason:selectedReason, disposition:selectedDisp,
+        notes:document.getElementById('notes-input').value.trim(),
+        platform:scannedOrder.platform,
+      }),
+    });
+    const data=await res.json();
+    pendingMismatch=false;
+    if(data.ok) showSuccess(data);
+    else showError(data.error);
+  } catch(e){ showError('Network error — please try again.'); }
+}
+
+function proceedAnyway(){
+  document.getElementById('result-warn').classList.remove('show');
+  pendingMismatch=true;
+  doConfirm();
+}
+
+const DISP_PILLS={
+  RESTOCK:'pill-restock',DAMAGE_WOFF:'pill-woff',
+  HOLD_QC:'pill-hold',DISCARD:'pill-discard'
+};
+function showSuccess(data){
+  document.getElementById('ok-product').textContent=data.product_name+' · '+data.sku;
+  document.getElementById('ok-detail').innerHTML=
+    `<strong>${data.order_id}</strong><br>`+
+    `${data.brand} · ${data.location}<br>${data.timestamp}<br>`+
+    `Reason: ${data.reason_label}`;
+
+  const pillCls=DISP_PILLS[selectedDisp]||'';
+  document.getElementById('ok-disp-pill').innerHTML=
+    `<span class="pill ${pillCls}">${data.disp_label}</span>`;
+
+  const photo=document.getElementById('ok-photo');
+  if(data.photo_url){photo.src=data.photo_url;photo.style.display='block';}
+  else photo.style.display='none';
+
+  const pkgWarn=document.getElementById('ok-pkg-warn');
+  pkgWarn.style.display=data.pkg_damage?'block':'none';
+
+  const mmWarn=document.getElementById('ok-mismatch-warn');
+  mmWarn.style.display=data.mismatch?'block':'none';
+
+  document.getElementById('result-ok').classList.add('show');
+  successBeep();
+  setStatus('Return recorded ✓','ok');
+}
+function showError(msg){
+  document.getElementById('err-detail').textContent=msg;
+  document.getElementById('result-err').classList.add('show');
+  errorBeep();
+  setStatus('Error — '+msg,'err');
+}
+function clearAndNext(){
+  ['result-ok','result-warn','result-err'].forEach(id=>
+    document.getElementById(id).classList.remove('show'));
+  scannedOrder=scannedProduct=selectedReason=selectedDisp=originalDispatch=null;
+  pendingMismatch=false; lastRaw=''; scanning=true;
+  document.getElementById('orig-box').style.display='none';
+  document.getElementById('notes-input').value='';
+  document.querySelectorAll('.reason-btn').forEach(b=>b.classList.remove('selected'));
+  document.querySelectorAll('.disp-btn').forEach(b=>b.className='disp-btn');
+  updateOrderSlot(); updateProductSlot(); updateFormVisibility();
+  setStatus('Ready');
+}
+
+// ── Camera ─────────────────────────────────────────────────────────────────────
+let html5QrCode=null;
+function initCamera(){
+  if(typeof Html5Qrcode==='undefined'){
+    document.getElementById('camera-error').style.display='block'; return;
+  }
+  html5QrCode=new Html5Qrcode('reader',{verbose:false});
+  Html5Qrcode.getCameras()
+    .then(cameras=>{
+      if(!cameras||!cameras.length){
+        document.getElementById('camera-error').style.display='block'; return;
+      }
+      const cam=cameras.find(c=>c.label&&/back|rear|environment/i.test(c.label))
+                ||cameras[cameras.length-1];
+      return html5QrCode.start(
+        {deviceId:{exact:cam.id}},
+        {fps:10,qrbox:{width:260,height:150},aspectRatio:1.5},
+        decoded=>{ if(scanning) processScan(decoded); },
+        ()=>{}
+      );
+    })
+    .catch(err=>{
+      console.warn('Camera error:',err);
+      document.getElementById('camera-error').style.display='block';
+    });
+}
+</script>
+</body>
+</html>

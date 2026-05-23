@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Return Records — Pacific Retail</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+  a { color: #4a9eff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .topbar {
+    background: #16161f; border-bottom: 1px solid #2a2a3a;
+    padding: 14px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .topbar h1 { font-size: 1.15rem; font-weight: 800; color: #c084fc; }
+  .spacer { flex: 1; }
+  .nav a { padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+    border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px; }
+  .nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+
+  /* KPI */
+  .hero { background: #100020; border-bottom: 2px solid #c084fc;
+    padding: 18px 24px; display: flex; align-items: center; gap: 16px; }
+  .hero-count { font-size: 3rem; font-weight: 900; color: #c084fc; line-height: 1; }
+  .hero-label { color: #6b6b80; font-size: .9rem; }
+  .hero-label strong { color: #e8e8f0; display: block; font-size: 1rem; }
+
+  /* Filters */
+  .filters {
+    padding: 14px 24px; background: #16161f; border-bottom: 1px solid #2a2a3a;
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  }
+  .filters input, .filters select {
+    padding: 8px 12px; background: #0a0a0f; border: 1px solid #2a2a3a;
+    border-radius: 8px; color: #e8e8f0; font-size: .87rem; outline: none;
+  }
+  .filters input:focus, .filters select:focus { border-color: #c084fc; }
+  .filters input[name=q] { min-width: 180px; flex: 1; }
+  .filter-btn { padding: 8px 15px; background: #c084fc; color: #000; border: none;
+    border-radius: 8px; font-weight: 700; font-size: .87rem; cursor: pointer; }
+  .export-btn { padding: 8px 15px; background: #16161f; color: #c084fc;
+    border: 1px solid #c084fc; border-radius: 8px; font-weight: 700; font-size: .87rem;
+    text-decoration: none; display: inline-block; }
+  .export-btn:hover { background: #1a0033; text-decoration: none; }
+  .clear-link { color: #6b6b80; font-size: .82rem; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; padding: 0 24px 80px; }
+  table { width: 100%; border-collapse: collapse; font-size: .87rem; margin-top: 14px; }
+  thead th {
+    background: #16161f; border-bottom: 2px solid #2a2a3a; padding: 10px 13px;
+    text-align: left; font-size: .72rem; letter-spacing: .08em; color: #6b6b80;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid #1a1a24; transition: background .1s; }
+  tbody tr:hover { background: #16161f; }
+  tbody td { padding: 11px 13px; vertical-align: middle; }
+
+  .order-id { font-family: 'Courier New', monospace; font-size: .82rem; color: #c8c8f0; }
+  .sku-code  { font-family: 'Courier New', monospace; font-size: .8rem;  color: #ffd166; }
+  .ts        { color: #6b6b80; font-size: .78rem; white-space: nowrap; }
+
+  .reason-pill {
+    display: inline-block; padding: 3px 9px; border-radius: 20px;
+    font-size: .72rem; font-weight: 700; white-space: nowrap;
+  }
+  .pill-CHANGED_MIND    { background: #1a1a30; color: #a0a0e0; border: 1px solid #3a3a60; }
+  .pill-PKG_DAMAGE      { background: #1a1000; color: #ffd166; border: 1px solid #ffd16666; }
+  .pill-WRONG_ITEM      { background: #1a0a00; color: #ff9800; border: 1px solid #ff980066; }
+  .pill-DAMAGED_TRANSIT { background: #200010; color: #ff6090; border: 1px solid #ff609066; }
+  .pill-DEFECTIVE       { background: #200000; color: #ff4545; border: 1px solid #ff454566; }
+  .pill-FAKE_ITEM       { background: #100020; color: #c084fc; border: 1px solid #c084fc66; }
+  .pill-INCOMPLETE      { background: #001a10; color: #00d4a0; border: 1px solid #00d4a066; }
+
+  .disp-pill {
+    display: inline-block; padding: 3px 9px; border-radius: 20px;
+    font-size: .72rem; font-weight: 700; white-space: nowrap;
+  }
+  .disp-RESTOCK     { background: #003d1e; color: #00d26a; }
+  .disp-DAMAGE_WOFF { background: #3d0000; color: #ff4545; }
+  .disp-HOLD_QC     { background: #1a1000; color: #ffd166; }
+  .disp-DISCARD     { background: #1a1a1a; color: #6b6b80; }
+
+  .mismatch-badge { display: inline-block; padding: 2px 7px; border-radius: 4px;
+    background: #3d1000; color: #ff9800; font-size: .7rem; font-weight: 700; }
+  .ok-badge { color: #2a2a3a; font-size: .75rem; }
+
+  .empty { text-align: center; padding: 60px; color: #6b6b80; font-size: 1.05rem; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>↩ Return Records</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/returns/">Scanner</a>
+    <a href="/">Dispatch</a>
+    <a href="/inventory/">Inventory</a>
+    <a href="/admin/">Admin</a>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-count">{{ today_count }}</div>
+  <div class="hero-label">
+    <strong>Returns processed today</strong>
+    {% now "d M Y" %}
+  </div>
+</div>
+
+<form method="get" class="filters">
+  <input name="q" type="text" placeholder="Order ID, SKU, worker…" value="{{ q }}" autocomplete="off">
+  <select name="reason">
+    <option value="">All reasons</option>
+    {% for val, label in reasons %}
+    <option value="{{ val }}" {% if sel_reason == val %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select name="disposition">
+    <option value="">All dispositions</option>
+    {% for val, label in dispositions %}
+    <option value="{{ val }}" {% if sel_disp == val %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select name="location">
+    <option value="">All locations</option>
+    {% for loc in locations %}
+    <option value="{{ loc.id }}" {% if sel_loc == loc.id|stringformat:"s" %}selected{% endif %}>{{ loc.name }}</option>
+    {% endfor %}
+  </select>
+  <input name="date" type="date" value="{{ date_f }}">
+  <button type="submit" class="filter-btn">Filter</button>
+  <a href="/returns/records/" class="clear-link">Clear</a>
+  <a href="/returns/records/export/?q={{ q }}&reason={{ sel_reason }}&disposition={{ sel_disp }}&location={{ sel_loc }}&date={{ date_f }}"
+     class="export-btn">Export .xlsx</a>
+</form>
+
+<div class="table-wrap">
+{% if records %}
+<table>
+  <thead>
+    <tr>
+      <th>Returned At</th>
+      <th>Order ID</th>
+      <th>Platform</th>
+      <th>Product</th>
+      <th>SKU</th>
+      <th>Reason</th>
+      <th>Disposition</th>
+      <th>Location</th>
+      <th>Mismatch</th>
+      <th>Worker</th>
+      <th>Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for rec in records %}
+    <tr>
+      <td class="ts">{{ rec.returned_at|date:"d M Y" }}<br>{{ rec.returned_at|date:"H:i:s" }}</td>
+      <td class="order-id">{{ rec.order_id }}</td>
+      <td style="color:#6b6b80;font-size:.82rem">{{ rec.platform }}</td>
+      <td style="font-weight:600">{{ rec.product.product_name }}</td>
+      <td class="sku-code">{{ rec.product.sku_code }}</td>
+      <td><span class="reason-pill pill-{{ rec.return_reason }}">{{ rec.get_return_reason_display }}</span></td>
+      <td><span class="disp-pill disp-{{ rec.disposition }}">{{ rec.get_disposition_display }}</span></td>
+      <td style="color:#a0a0c0;font-size:.83rem">{{ rec.location.name }}</td>
+      <td>
+        {% if rec.mismatch_flag %}
+          <span class="mismatch-badge">⚠ MISMATCH</span>
+        {% else %}
+          <span class="ok-badge">—</span>
+        {% endif %}
+      </td>
+      <td>
+        <span style="font-weight:600;color:#e8e8f0">{{ rec.worker_id }}</span>
+        {% if rec.worker_name %}<br><span style="color:#6b6b80;font-size:.78rem">{{ rec.worker_name }}</span>{% endif %}
+      </td>
+      <td style="color:#6b6b80;font-size:.8rem;max-width:160px">{{ rec.notes|truncatechars:50 }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if records|length == 500 %}
+<p style="text-align:center;color:#6b6b80;padding:14px;font-size:.83rem">
+  Showing first 500 results — use filters to narrow down.
+</p>
+{% endif %}
+{% else %}
+<div class="empty">No returns found.
+  {% if q or sel_reason or sel_disp or sel_loc or date_f %}
+    <a href="/returns/records/">Clear filters</a>
+  {% endif %}
+</div>
+{% endif %}
+</div>
+
+</body>
+</html>

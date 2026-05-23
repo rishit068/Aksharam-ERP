@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ worker.name }} — Worker Profile — Pacific Retail</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+a { color: #4a9eff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  background: #16161f; border-bottom: 1px solid #2a2a3a;
+  padding: 13px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 800; color: #00d4a0; }
+.spacer { flex: 1; }
+.nav a {
+  padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+}
+.nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+
+.page-wrap { max-width: 1100px; margin: 0 auto; padding: 24px;
+  display: flex; flex-direction: column; gap: 22px; }
+
+/* Hero */
+.hero {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px;
+  padding: 24px 28px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+}
+.hero-avatar {
+  width: 64px; height: 64px; border-radius: 50%; background: #0a1a2e;
+  border: 3px solid #1a3a5e; display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem; font-weight: 900; color: #4a9eff; flex-shrink: 0;
+  font-family: 'Courier New', monospace;
+}
+.hero-avatar.has-today { border-color: #00d4a0; background: #001a14; color: #00d4a0; }
+.hero-info { flex: 1; }
+.hero-name { font-size: 1.4rem; font-weight: 800; }
+.hero-id   { font-family: 'Courier New', monospace; font-size: .85rem; color: #ffd166; margin-top: 3px; }
+.hero-meta { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.hero-badge {
+  padding: 3px 11px; border-radius: 20px; font-size: .72rem; font-weight: 700;
+}
+.badge-active   { background: #001a14; color: #00d4a0; border: 1px solid #00d4a044; }
+.badge-inactive { background: #1a1a1a; color: #6b6b80; border: 1px solid #2a2a3a; }
+.badge-rank     { background: #0a1a2e; color: #4a9eff; border: 1px solid #4a9eff44; }
+
+.hero-stats { display: flex; gap: 16px; flex-wrap: wrap; }
+.hs-item { text-align: center; }
+.hs-num { font-size: 1.6rem; font-weight: 900; font-family: 'Courier New', monospace; }
+.hs-lbl { font-size: .65rem; color: #6b6b80; text-transform: uppercase; letter-spacing: .07em; margin-top: 2px; }
+.hs-today { color: #00d4a0; }
+.hs-week  { color: #4a9eff; }
+.hs-total { color: #a0a0c0; }
+.hs-ret   { color: #ffd166; }
+
+/* 7-day trend chart */
+.chart-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px; padding: 22px;
+}
+.chart-card h3 { font-size: .85rem; font-weight: 800; color: #e8e8f0; margin-bottom: 18px; }
+.bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 100px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.bar-wrap { width: 100%; display: flex; align-items: flex-end; justify-content: center;
+  flex: 1; }
+.bar {
+  width: 100%; border-radius: 5px 5px 0 0;
+  background: linear-gradient(to top, #1a3a5e, #4a9eff44);
+  min-height: 3px; transition: height .3s ease;
+}
+.bar.today { background: linear-gradient(to top, #004d3a, #00d4a0); }
+.bar.zero  { background: #1a1a24; }
+.bar-count { font-size: .72rem; font-weight: 700; color: #6b6b80; }
+.bar-count.has-count { color: #4a9eff; }
+.bar-count.today-count { color: #00d4a0; }
+.bar-label { font-size: .65rem; color: #6b6b80; white-space: nowrap; }
+.bar-label.today-label { color: #00d4a0; font-weight: 700; }
+
+/* Two-column layout for tables */
+.cols-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 800px) { .cols-2 { grid-template-columns: 1fr; } }
+
+.table-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px; overflow: hidden;
+}
+.table-card h3 {
+  font-size: .85rem; font-weight: 800; color: #e8e8f0;
+  padding: 16px 18px 12px; border-bottom: 1px solid #2a2a3a;
+}
+table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+thead th {
+  background: #16161f; padding: 9px 14px; text-align: left;
+  font-size: .65rem; letter-spacing: .09em; color: #6b6b80;
+  text-transform: uppercase; white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid #1a1a24; transition: background .1s; }
+tbody tr:hover { background: #0f0f1a; }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: 9px 14px; vertical-align: middle; }
+.sku { font-family: 'Courier New', monospace; font-size: .75rem; color: #ffd166; }
+.ts  { color: #6b6b80; font-size: .72rem; white-space: nowrap; }
+.awb { font-family: 'Courier New', monospace; font-size: .72rem; color: #4a9eff; }
+
+.empty-row { text-align: center; padding: 32px; color: #6b6b80; font-size: .83rem; }
+
+.edit-strip {
+  display: flex; gap: 10px; flex-wrap: wrap;
+}
+.edit-strip a, .edit-strip button {
+  padding: 8px 16px; border-radius: 8px; font-size: .83rem; font-weight: 700;
+  text-decoration: none; cursor: pointer; transition: all .15s;
+}
+.btn-edit     { background: #0a1a2e; border: 1px solid #1a3a5e; color: #4a9eff; }
+.btn-edit:hover { border-color: #4a9eff; }
+.btn-danger   { background: transparent; border: 1px solid #ff454466; color: #ff4545; }
+.btn-danger:hover { background: #ff454422; border-color: #ff4545; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>👷 Worker Profile</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/workers/">← All Workers</a>
+    <a href="/workers/{{ worker.id }}/edit/">Edit</a>
+    <a href="/dashboard/">Dashboard</a>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-avatar {% if today_dispatches > 0 %}has-today{% endif %}">
+      {{ worker.name|slice:":1"|upper }}
+    </div>
+    <div class="hero-info">
+      <div class="hero-name">{{ worker.name }}</div>
+      <div class="hero-id">{{ worker.worker_id }}</div>
+      <div class="hero-meta">
+        <span class="hero-badge {% if worker.is_active %}badge-active{% else %}badge-inactive{% endif %}">
+          {% if worker.is_active %}Active{% else %}Inactive{% endif %}
+        </span>
+        {% if rank %}
+        <span class="hero-badge badge-rank">
+          #{{ rank }} of {{ total_workers_today }} today
+        </span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="hs-item">
+        <div class="hs-num hs-today">{{ today_dispatches }}</div>
+        <div class="hs-lbl">Today</div>
+      </div>
+      <div class="hs-item">
+        <div class="hs-num hs-week">{{ week_dispatches }}</div>
+        <div class="hs-lbl">7 Days</div>
+      </div>
+      <div class="hs-item">
+        <div class="hs-num hs-total">{{ total_dispatches }}</div>
+        <div class="hs-lbl">All Time</div>
+      </div>
+      <div class="hs-item">
+        <div class="hs-num hs-ret">{{ total_returns }}</div>
+        <div class="hs-lbl">Returns</div>
+      </div>
+    </div>
+
+    <!-- Edit / deactivate quick buttons -->
+    <div class="edit-strip">
+      <a href="/workers/{{ worker.id }}/edit/" class="btn-edit">✏️ Edit</a>
+      <button class="btn-danger"
+              onclick="toggleWorker({{ worker.id }}, {{ worker.is_active|yesno:'true,false' }})">
+        {% if worker.is_active %}Deactivate{% else %}Reactivate{% endif %}
+      </button>
+    </div>
+  </div>
+
+  <!-- 7-day bar chart -->
+  <div class="chart-card">
+    <h3>📈 Dispatches — Last 7 Days</h3>
+    <div class="bar-chart">
+      {% for day in trend %}
+      <div class="bar-col">
+        <div class="bar-count {% if day.count > 0 %}{% if day.is_today %}today-count{% else %}has-count{% endif %}{% endif %}">
+          {% if day.count > 0 %}{{ day.count }}{% else %}&nbsp;{% endif %}
+        </div>
+        <div class="bar-wrap">
+          <div class="bar{% if day.is_today %} today{% endif %}{% if day.count == 0 %} zero{% endif %}"
+               style="height:{% widthratio day.count max_trend 90 %}px"></div>
+        </div>
+        <div class="bar-label {% if day.is_today %}today-label{% endif %}">{{ day.label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Dispatch + Returns tables -->
+  <div class="cols-2">
+
+    <div class="table-card">
+      <h3>📦 Recent Dispatches (last 30)</h3>
+      {% if recent_dispatches %}
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>AWB</th>
+            <th>Order ID</th>
+            <th>Product</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in recent_dispatches %}
+          <tr>
+            <td class="ts">{{ d.scanned_at|date:"d M" }}<br>{{ d.scanned_at|date:"H:i" }}</td>
+            <td class="awb">{{ d.awb_number|default:"—" }}</td>
+            <td style="font-size:.75rem;color:#a0a0c0">{{ d.order_id|default:"—" }}</td>
+            <td>
+              {% if d.product %}
+              <span style="font-size:.78rem">{{ d.product.product_name|truncatechars:22 }}</span><br>
+              <span class="sku">{{ d.product.sku_code }}</span>
+              {% else %}
+              <span style="color:#6b6b80;font-size:.75rem">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-row">No dispatch records yet.</div>
+      {% endif %}
+    </div>
+
+    <div class="table-card">
+      <h3>↩️ Recent Returns (last 20)</h3>
+      {% if recent_returns %}
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Order ID</th>
+            <th>Product</th>
+            <th>Reason</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent_returns %}
+          <tr>
+            <td class="ts">{{ r.returned_at|date:"d M" }}<br>{{ r.returned_at|date:"H:i" }}</td>
+            <td style="font-size:.75rem;color:#a0a0c0">{{ r.order_id|default:"—" }}</td>
+            <td>
+              {% if r.product %}
+              <span class="sku">{{ r.product.sku_code }}</span>
+              {% else %}
+              <span style="color:#6b6b80;font-size:.75rem">—</span>
+              {% endif %}
+            </td>
+            <td style="font-size:.72rem;color:#ffd166">{{ r.get_return_reason_display|truncatechars:18 }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-row">No return records yet.</div>
+      {% endif %}
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+async function toggleWorker(id, currentlyActive) {
+  if (currentlyActive && !confirm('Deactivate this worker?')) return;
+  try {
+    const r = await fetch(`/workers/${id}/toggle/`, { method: 'POST',
+      headers: {'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json'} });
+    const d = await r.json();
+    if (d.ok) location.reload();
+  } catch(e) { alert('Network error.'); }
+}
+</script>
+</body>
+</html>

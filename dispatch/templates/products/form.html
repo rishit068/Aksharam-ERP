@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if mode == 'add' %}Add Product{% else %}Edit — {{ product.product_name }}{% endif %} — Pacific Retail</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+a { color: #4a9eff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  background: #16161f; border-bottom: 1px solid #2a2a3a;
+  padding: 13px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 800; color: #00d4a0; }
+.spacer { flex: 1; }
+.nav a {
+  padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+}
+.nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+
+.page-wrap {
+  max-width: 960px; margin: 0 auto; padding: 24px;
+  display: grid; grid-template-columns: 420px 1fr; gap: 24px; align-items: start;
+}
+@media (max-width: 800px) { .page-wrap { grid-template-columns: 1fr; } }
+
+/* Form card */
+.form-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px;
+  padding: 24px; display: flex; flex-direction: column; gap: 16px;
+  position: sticky; top: 16px;
+}
+.form-card h2 { font-size: .95rem; font-weight: 800; color: #00d4a0; }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: .72rem; font-weight: 700; color: #6b6b80;
+  letter-spacing: .08em; text-transform: uppercase; }
+.field input, .field select {
+  padding: 10px 12px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 10px; color: #e8e8f0; font-size: .9rem; outline: none;
+  transition: border-color .2s; width: 100%;
+}
+.field input:focus, .field select:focus { border-color: #00d4a0; }
+.field input:disabled { opacity: .5; cursor: not-allowed; }
+.field select option { background: #16161f; }
+.field .hint { font-size: .72rem; color: #6b6b80; margin-top: 2px; }
+
+.submit-btn {
+  padding: 13px; background: #00d4a0; color: #000; border: none;
+  border-radius: 12px; font-size: 1rem; font-weight: 800; cursor: pointer;
+  transition: opacity .15s;
+}
+.submit-btn:hover { opacity: .85; }
+
+.msg-ok  { padding: 12px 14px; background: #003d1e; border: 1px solid #00d26a;
+  border-radius: 10px; color: #00d26a; font-size: .88rem; }
+.msg-err { padding: 12px 14px; background: #3d0000; border: 1px solid #ff4545;
+  border-radius: 10px; color: #ff4545; font-size: .88rem; }
+
+/* Right side */
+.right-col { display: flex; flex-direction: column; gap: 20px; }
+
+/* Barcode card */
+.barcode-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 14px; padding: 20px;
+}
+.barcode-card h3 { font-size: .85rem; font-weight: 800; color: #e8e8f0; margin-bottom: 12px; }
+.barcode-preview {
+  background: #fff; border-radius: 8px; padding: 16px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.barcode-preview svg { max-width: 100%; height: auto; }
+.barcode-sku {
+  font-family: 'Courier New', monospace; font-size: .78rem; color: #222;
+  letter-spacing: .04em; font-weight: 700;
+}
+
+/* Stock card */
+.stock-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 14px; padding: 20px;
+}
+.stock-card h3 { font-size: .85rem; font-weight: 800; color: #e8e8f0; margin-bottom: 12px; }
+.stock-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid #1a1a24;
+}
+.stock-row:last-child { border-bottom: none; }
+.loc-name { color: #a0a0c0; font-size: .83rem; }
+.qty-val { font-family: 'Courier New', monospace; font-weight: 700; font-size: .9rem; }
+.qty-ok   { color: #00d4a0; }
+.qty-low  { color: #ffd166; }
+.qty-out  { color: #ff4545; }
+
+/* SKU badge for edit mode */
+.sku-badge {
+  display: inline-block; background: #001a0e; border: 1px solid #00d4a044;
+  border-radius: 8px; padding: 8px 12px; font-family: 'Courier New', monospace;
+  font-size: .95rem; color: #00d4a0; font-weight: 700; letter-spacing: .04em;
+}
+
+/* Danger zone */
+.danger-zone {
+  background: #1a0000; border: 1px solid #ff454444; border-radius: 14px; padding: 18px 20px;
+}
+.danger-zone h3 { font-size: .83rem; font-weight: 800; color: #ff4545; margin-bottom: 10px; }
+.danger-zone p { font-size: .8rem; color: #a07070; margin-bottom: 12px; }
+.danger-btn {
+  padding: 9px 16px; background: transparent; border: 1px solid #ff454466;
+  border-radius: 8px; color: #ff4545; font-size: .83rem; font-weight: 700;
+  cursor: pointer; transition: all .15s;
+}
+.danger-btn:hover { background: #ff454422; border-color: #ff4545; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>{% if mode == 'add' %}➕ Add Product{% else %}✏️ Edit Product{% endif %}</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/products/">← Back to Products</a>
+    {% if mode == 'edit' %}
+    <a href="/products/add/">+ Add New</a>
+    {% endif %}
+    <a href="/inventory/">Inventory</a>
+    <a href="/dashboard/">Dashboard</a>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+  <!-- Form card -->
+  <div class="form-card">
+    <h2>{% if mode == 'add' %}New Product{% else %}{{ product.product_name }}{% endif %}</h2>
+
+    {% if message %}<div class="msg-ok">{{ message }}</div>{% endif %}
+    {% if error   %}<div class="msg-err">{{ error }}</div>{% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+
+      {% if mode == 'add' %}
+      <div class="field">
+        <label>SKU Code *</label>
+        <input type="text" name="sku_code" required placeholder="e.g. HMX-001"
+               autocomplete="off" style="text-transform:uppercase"
+               oninput="this.value=this.value.toUpperCase()">
+        <span class="hint">Auto-generates barcode: PRD-{SKU}</span>
+      </div>
+      {% else %}
+      <div class="field">
+        <label>SKU Code</label>
+        <div class="sku-badge">{{ product.sku_code }}</div>
+      </div>
+      {% endif %}
+
+      <div class="field">
+        <label>Product Name *</label>
+        <input type="text" name="product_name" required
+               placeholder="e.g. Premium Sofa 3-Seater"
+               value="{% if product %}{{ product.product_name }}{% endif %}">
+      </div>
+
+      <div class="field">
+        <label>Brand *</label>
+        <select name="brand" required>
+          <option value="">— Select brand —</option>
+          {% for val, lbl in brands %}
+          <option value="{{ val }}"
+            {% if product and product.brand == val %}selected{% endif %}>
+            {{ lbl }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Reorder Level</label>
+        <input type="number" name="reorder_level" min="0"
+               value="{% if product %}{{ product.reorder_level }}{% else %}0{% endif %}"
+               placeholder="0">
+        <span class="hint">Alert when total stock falls to or below this number. Set 0 to disable.</span>
+      </div>
+
+      <button type="submit" class="submit-btn">
+        {% if mode == 'add' %}Create Product →{% else %}Save Changes →{% endif %}
+      </button>
+    </form>
+  </div>
+
+  <!-- Right column -->
+  <div class="right-col">
+
+    {% if mode == 'edit' %}
+
+    <!-- Barcode preview -->
+    {% if barcode_svg %}
+    <div class="barcode-card">
+      <h3>🔲 Barcode</h3>
+      <div class="barcode-preview">
+        {{ barcode_svg|safe }}
+        <span class="barcode-sku">{{ product.barcode_value }}</span>
+      </div>
+      <div style="margin-top:10px;font-size:.78rem;color:#6b6b80">
+        Use <a href="/barcodes/">Barcode Sheet</a> to print all product labels.
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Per-location stock -->
+    <div class="stock-card">
+      <h3>📊 Stock by Location</h3>
+      {% if stock_by_loc %}
+        {% for sl in stock_by_loc %}
+        <div class="stock-row">
+          <span class="loc-name">{{ sl.location.name }}</span>
+          <span class="qty-val
+            {% if sl.qty_on_hand <= 0 %}qty-out
+            {% elif sl.qty_on_hand <= product.reorder_level and product.reorder_level > 0 %}qty-low
+            {% else %}qty-ok{% endif %}">
+            {{ sl.qty_on_hand }}
+          </span>
+        </div>
+        {% endfor %}
+        <div style="margin-top:10px;font-size:.78rem">
+          <a href="/inventory/stock-in/" style="color:#00d4a0">+ Stock In</a>
+          &nbsp;·&nbsp;
+          <a href="/inventory/adjust/" style="color:#ffd166">Adjust</a>
+          &nbsp;·&nbsp;
+          <a href="/inventory/transfer/" style="color:#4a9eff">Transfer</a>
+        </div>
+      {% else %}
+        <p style="color:#6b6b80;font-size:.83rem">No stock records yet. <a href="/inventory/stock-in/">Add stock →</a></p>
+      {% endif %}
+    </div>
+
+    <!-- Danger zone -->
+    <div class="danger-zone">
+      <h3>⚠ Danger Zone</h3>
+      <p>Deactivating hides this product from scanners and dispatch. Existing records are preserved.</p>
+      <button class="danger-btn" onclick="toggleFromEdit({{ product.id }}, {{ product.is_active|yesno:'true,false' }})">
+        {% if product.is_active %}Deactivate Product{% else %}Reactivate Product{% endif %}
+      </button>
+    </div>
+
+    {% else %}
+    <!-- Add mode: tips panel -->
+    <div style="background:#16161f;border:1px solid #2a2a3a;border-radius:14px;padding:20px">
+      <h3 style="font-size:.85rem;font-weight:800;color:#e8e8f0;margin-bottom:12px">💡 Tips</h3>
+      <ul style="font-size:.82rem;color:#6b6b80;line-height:1.8;padding-left:1.2em">
+        <li>SKU will be converted to uppercase automatically.</li>
+        <li>Barcode is auto-set to <code style="color:#ffd166">PRD-{SKU}</code> — no manual entry needed.</li>
+        <li>After creating, use <strong>Stock In</strong> to add initial inventory.</li>
+        <li>Reorder level 0 means no low-stock alert for this product.</li>
+      </ul>
+      <div style="margin-top:14px">
+        <a href="/products/import/" style="color:#4a9eff;font-size:.82rem">⬆ Got many products? Use CSV Import →</a>
+      </div>
+    </div>
+    {% endif %}
+
+  </div><!-- /right-col -->
+
+</div>
+
+{% if mode == 'edit' %}
+<script>
+async function toggleFromEdit(id, currentlyActive) {
+  if (currentlyActive && !confirm('Deactivate this product? It will be hidden from scanners.')) return;
+  try {
+    const r = await fetch(`/products/${id}/toggle/`, { method: 'POST',
+      headers: {'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json'} });
+    const d = await r.json();
+    if (d.ok) location.reload();
+  } catch(e) { alert('Network error.'); }
+}
+</script>
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Transfer Scanner — Pacific Retail</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:#0a0a0f; --surface:#16161f; --border:#2a2a3a; --text:#e8e8f0;
+  --muted:#6b6b80; --accent:#00d4a0; --green:#00d26a; --green-bg:#003d1e;
+  --red:#ff4545; --red-bg:#3d0000; --yellow:#ffd166;
+}
+html, body { height: 100%; background: var(--bg); color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif; }
+
+/* ── Worker login ── */
+#worker-screen {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 24px; gap: 14px;
+}
+.logo { font-size: 1.8rem; font-weight: 900; color: var(--accent); letter-spacing: -1px; }
+#worker-screen h1 { font-size: 1.4rem; font-weight: 700; text-align: center; }
+#worker-screen p  { color: var(--muted); text-align: center; font-size: .9rem; }
+.input-group { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 10px; }
+.field-label { font-size: .72rem; font-weight: 700; color: var(--muted);
+  letter-spacing: .08em; text-transform: uppercase; margin-bottom: 2px; }
+.big-input, .big-select {
+  width: 100%; padding: 15px 16px; background: var(--surface); border: 2px solid var(--border);
+  border-radius: 12px; color: var(--text); font-size: 1.05rem; outline: none;
+  transition: border-color .2s; appearance: none;
+}
+.big-input:focus, .big-select:focus { border-color: var(--accent); }
+.big-btn {
+  width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 1.1rem;
+  font-weight: 700; cursor: pointer; transition: opacity .15s;
+}
+.big-btn:active { opacity: .75; }
+.btn-primary { background: var(--accent); color: #000; }
+
+/* ── Scan screen ── */
+#scan-screen { display: none; min-height: 100vh; flex-direction: column; }
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 10px 14px; display: flex; align-items: center; justify-content: space-between;
+}
+.worker-tag { background: var(--border); border-radius: 8px; padding: 5px 10px;
+  font-size: .8rem; font-weight: 600; color: var(--accent); }
+.logout-btn { padding: 6px 12px; background: transparent; border: 1px solid var(--border);
+  border-radius: 8px; color: var(--muted); font-size: .78rem; cursor: pointer; }
+.nav-links a { padding: 6px 10px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; color: var(--muted); font-size: .78rem; text-decoration: none;
+  margin-left: 5px; }
+
+.section { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.section-title {
+  font-size: .68rem; font-weight: 800; letter-spacing: .12em; color: var(--muted);
+  text-transform: uppercase; margin-bottom: 2px;
+}
+
+/* Product scan area */
+.scan-box {
+  background: var(--surface); border: 2px dashed var(--border); border-radius: 14px;
+  padding: 14px; transition: border-color .2s, background .2s;
+}
+.scan-box.filled { border-style: solid; border-color: var(--accent); background: #001a14; }
+.scan-box.waiting { border-color: var(--yellow); }
+.scan-box-label { font-size: .7rem; font-weight: 700; letter-spacing: .1em;
+  color: var(--muted); text-transform: uppercase; margin-bottom: 6px; }
+.scan-box-value { font-size: 1.1rem; font-weight: 700; word-break: break-all; }
+.scan-box-sub   { font-size: .8rem; color: var(--muted); margin-top: 3px; }
+
+/* Form fields */
+.form-grid { display: flex; flex-direction: column; gap: 10px; }
+.row-2 { display: flex; gap: 8px; }
+.row-2 > * { flex: 1; }
+.field-label-sm { font-size: .7rem; font-weight: 700; color: var(--muted);
+  letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.sm-select, .sm-input {
+  width: 100%; padding: 11px 12px; background: #0a0a0f; border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text); font-size: .9rem; outline: none;
+  transition: border-color .2s; appearance: none;
+}
+.sm-select:focus, .sm-input:focus { border-color: var(--accent); }
+.sm-select option { background: #16161f; }
+.qty-input { font-size: 1.1rem; font-weight: 700; text-align: center; }
+
+/* Confirm button */
+.confirm-btn {
+  padding: 16px; background: var(--accent); color: #000; border: none;
+  border-radius: 14px; font-size: 1.1rem; font-weight: 800; cursor: pointer;
+  transition: opacity .15s; margin: 0 14px 14px; width: calc(100% - 28px);
+}
+.confirm-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+/* Result overlays */
+.result-overlay {
+  display: none; position: fixed; inset: 0; z-index: 100;
+  flex-direction: column; align-items: center; justify-content: center;
+  padding: 28px 24px; gap: 14px; text-align: center;
+}
+.result-overlay.show { display: flex; }
+#result-ok  { background: var(--green-bg); }
+#result-err { background: var(--red-bg); }
+.result-icon  { font-size: 5rem; line-height: 1; }
+.result-title { font-size: 2.6rem; font-weight: 900; letter-spacing: -1px; }
+#result-ok  .result-title { color: var(--green); }
+#result-err .result-title { color: var(--red); }
+.result-detail { font-size: .95rem; color: #a0a0c0; line-height: 1.6; }
+.result-route  { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+.result-qty    { font-size: 2rem; font-weight: 900; color: var(--accent); }
+.result-warn   { background: #332200; border: 1px solid #ff980066; border-radius: 8px;
+  padding: 10px 14px; font-size: .88rem; color: #ff9800; max-width: 340px; }
+.result-tap    { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+.result-stock  { font-size: .82rem; color: var(--muted); }
+
+/* Status bar */
+#status-bar {
+  position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+  border-top: 1px solid var(--border); padding: 9px 16px;
+  font-size: .82rem; color: var(--muted); text-align: center; z-index: 5;
+}
+.status-msg.ok  { color: var(--green); }
+.status-msg.err { color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- ── Worker Login ── -->
+<div id="worker-screen">
+  <div class="logo">Pacific ERP</div>
+  <h1>Transfer Scanner</h1>
+  <p>Move stock between warehouse locations</p>
+  <div class="input-group">
+    <div>
+      <div class="field-label">Worker ID *</div>
+      <input id="wid-input" class="big-input" type="text" placeholder="e.g. W001"
+             autocomplete="off" autocapitalize="characters">
+    </div>
+    <div>
+      <div class="field-label">Your Name (optional)</div>
+      <input id="wname-input" class="big-input" type="text" placeholder="e.g. Raju" autocomplete="off">
+    </div>
+    <button class="big-btn btn-primary" onclick="startSession()">Start Transfers</button>
+    <a href="/inventory/transfer/" style="text-align:center;color:var(--muted);font-size:.83rem">
+      Use desktop form instead →
+    </a>
+  </div>
+</div>
+
+<!-- ── Scan Screen ── -->
+<div id="scan-screen">
+  <div class="topbar">
+    <div style="display:flex;gap:6px;align-items:center">
+      <span class="worker-tag" id="worker-tag">Worker —</span>
+      <div class="nav-links">
+        <a href="/inventory/transfer/">Form</a>
+        <a href="/inventory/">Inventory</a>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Product scan -->
+  <div class="section" style="padding-bottom:0">
+    <div class="section-title">Step 1 — Scan Product Barcode</div>
+    <div class="scan-box" id="prod-box">
+      <div class="scan-box-label">Product</div>
+      <div class="scan-box-value" id="prod-display">Scan or type barcode below…</div>
+      <div class="scan-box-sub"   id="prod-sub"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <input id="barcode-input" class="big-input" type="text"
+             placeholder="Scan / type product barcode" autocomplete="off"
+             style="padding:13px 14px;font-size:.95rem">
+      <button class="big-btn btn-primary" onclick="lookupBarcode()"
+              style="width:auto;padding:13px 18px;font-size:.95rem">Go</button>
+    </div>
+    <button onclick="clearProduct()"
+            style="background:transparent;border:none;color:var(--muted);font-size:.8rem;cursor:pointer;align-self:flex-start">
+      ✕ Clear product
+    </button>
+  </div>
+
+  <!-- Transfer details -->
+  <div class="section" id="form-section" style="opacity:.45;pointer-events:none">
+    <div class="section-title">Step 2 — Transfer Details</div>
+    <div class="form-grid">
+      <div class="row-2">
+        <div>
+          <div class="field-label-sm">From Location *</div>
+          <select class="sm-select" id="sel-from">
+            <option value="">From…</option>
+            {% for loc in locations %}
+            <option value="{{ loc.id }}">{{ loc.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <div class="field-label-sm">To Location *</div>
+          <select class="sm-select" id="sel-to">
+            <option value="">To…</option>
+            {% for loc in locations %}
+            <option value="{{ loc.id }}">{{ loc.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="row-2">
+        <div>
+          <div class="field-label-sm">Quantity *</div>
+          <input class="sm-input qty-input" id="inp-qty" type="number" min="1" value="1" placeholder="Qty">
+        </div>
+        <div>
+          <div class="field-label-sm">Reason *</div>
+          <select class="sm-select" id="sel-reason">
+            <option value="">Reason…</option>
+            {% for val, label in reasons %}
+            <option value="{{ val }}">{{ label|truncatechars:28 }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div>
+        <div class="field-label-sm">Notes (optional)</div>
+        <input class="sm-input" id="inp-notes" type="text" placeholder="Any extra info…" autocomplete="off">
+      </div>
+    </div>
+  </div>
+
+  <button class="confirm-btn" id="confirm-btn" onclick="doTransfer()" disabled>
+    🔄 Confirm Transfer
+  </button>
+</div>
+
+<!-- ── Success Overlay ── -->
+<div class="result-overlay" id="result-ok" onclick="clearAndNext()">
+  <div class="result-icon">✅</div>
+  <div class="result-title">TRANSFERRED</div>
+  <div class="result-qty" id="ok-qty"></div>
+  <div class="result-route" id="ok-route"></div>
+  <div class="result-detail" id="ok-detail"></div>
+  <div class="result-stock" id="ok-stock"></div>
+  <div id="ok-warn" class="result-warn" style="display:none"></div>
+  <div class="result-tap">Tap anywhere for next transfer</div>
+</div>
+
+<!-- ── Error Overlay ── -->
+<div class="result-overlay" id="result-err" onclick="clearAndNext()">
+  <div class="result-icon">🚫</div>
+  <div class="result-title">ERROR</div>
+  <div class="result-detail" id="err-detail" style="font-size:1.1rem;color:#ff7777;font-weight:700"></div>
+  <div class="result-tap">Tap to try again</div>
+</div>
+
+<!-- ── Status bar ── -->
+<div id="status-bar"><span class="status-msg" id="status-msg">Ready</span></div>
+
+<script>
+// ── Audio ─────────────────────────────────────────────────────────────────────
+const actx = new (window.AudioContext || window.webkitAudioContext)();
+function beep(f,d,t='square',v=0.25){
+  try{const o=actx.createOscillator(),g=actx.createGain();
+  o.connect(g);g.connect(actx.destination);o.type=t;o.frequency.value=f;
+  g.gain.setValueAtTime(v,actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,actx.currentTime+d);
+  o.start();o.stop(actx.currentTime+d);}catch(e){}
+}
+function okBeep()  { beep(660,.08); setTimeout(()=>beep(990,.18),90); }
+function errBeep() { beep(200,.3,'sawtooth'); }
+
+// ── Session ───────────────────────────────────────────────────────────────────
+let workerId='', workerName='';
+
+function startSession() {
+  const id = document.getElementById('wid-input').value.trim();
+  if (!id) { alert('Please enter Worker ID'); return; }
+  workerId   = id;
+  workerName = document.getElementById('wname-input').value.trim();
+  sessionStorage.setItem('tWorker', workerId);
+  sessionStorage.setItem('tWorkerName', workerName);
+  showScanScreen();
+}
+
+function logout() {
+  ['tWorker','tWorkerName'].forEach(k => sessionStorage.removeItem(k));
+  workerId = workerName = '';
+  document.getElementById('scan-screen').style.display = 'none';
+  document.getElementById('worker-screen').style.display = 'flex';
+}
+
+function showScanScreen() {
+  document.getElementById('worker-screen').style.display = 'none';
+  document.getElementById('scan-screen').style.display   = 'flex';
+  document.getElementById('worker-tag').textContent = '👷 ' + workerId + (workerName ? ' · ' + workerName : '');
+  setStatus('Scan a product barcode to begin');
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  const id = sessionStorage.getItem('tWorker');
+  if (id) {
+    workerId   = id;
+    workerName = sessionStorage.getItem('tWorkerName') || '';
+    document.getElementById('wid-input').value   = workerId;
+    document.getElementById('wname-input').value = workerName;
+    showScanScreen();
+  }
+  document.getElementById('barcode-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') lookupBarcode();
+  });
+  // Enable confirm button when product is set
+  ['sel-from','sel-to','inp-qty','sel-reason'].forEach(id => {
+    document.getElementById(id).addEventListener('change', updateConfirmBtn);
+    document.getElementById(id).addEventListener('input',  updateConfirmBtn);
+  });
+});
+
+// ── Product lookup ─────────────────────────────────────────────────────────────
+let scannedBarcode = null;
+
+function setStatus(msg, cls='') {
+  const el = document.getElementById('status-msg');
+  el.textContent = msg; el.className = 'status-msg ' + cls;
+}
+
+async function lookupBarcode() {
+  const raw = document.getElementById('barcode-input').value.trim();
+  if (!raw) return;
+  setStatus('Looking up product…');
+  try {
+    const res  = await fetch('/identify/', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({scan: raw}),
+    });
+    const data = await res.json();
+    if (data.type === 'product') {
+      scannedBarcode = data.barcode;
+      document.getElementById('prod-display').textContent = data.name;
+      document.getElementById('prod-sub').textContent     = data.sku + ' · ' + data.brand;
+      document.getElementById('prod-box').className = 'scan-box filled';
+      document.getElementById('form-section').style.opacity = '1';
+      document.getElementById('form-section').style.pointerEvents = 'auto';
+      document.getElementById('barcode-input').value = '';
+      beep(880,.1);
+      setStatus('Product found — fill in transfer details', 'ok');
+      updateConfirmBtn();
+    } else if (data.type === 'awb' || data.type === 'order') {
+      setStatus('That looks like an AWB/Order ID — please scan a product barcode', 'err');
+    } else {
+      setStatus(data.error || 'Unknown barcode', 'err');
+      errBeep();
+    }
+  } catch(e) {
+    setStatus('Network error — is server running?', 'err');
+  }
+}
+
+function clearProduct() {
+  scannedBarcode = null;
+  document.getElementById('prod-display').textContent = 'Scan or type barcode below…';
+  document.getElementById('prod-sub').textContent = '';
+  document.getElementById('prod-box').className = 'scan-box';
+  document.getElementById('form-section').style.opacity = '0.45';
+  document.getElementById('form-section').style.pointerEvents = 'none';
+  updateConfirmBtn();
+  setStatus('Product cleared — scan again');
+}
+
+function updateConfirmBtn() {
+  const btn   = document.getElementById('confirm-btn');
+  const from  = document.getElementById('sel-from').value;
+  const to    = document.getElementById('sel-to').value;
+  const qty   = parseInt(document.getElementById('inp-qty').value);
+  const reason = document.getElementById('sel-reason').value;
+  const ready = scannedBarcode && from && to && from !== to && qty > 0 && reason;
+  btn.disabled = !ready;
+  if (from && to && from === to) {
+    setStatus('Source and destination must be different', 'err');
+  }
+}
+
+// ── Transfer confirm ──────────────────────────────────────────────────────────
+async function doTransfer() {
+  const from   = document.getElementById('sel-from').value;
+  const to     = document.getElementById('sel-to').value;
+  const qty    = parseInt(document.getElementById('inp-qty').value);
+  const reason = document.getElementById('sel-reason').value;
+  const notes  = document.getElementById('inp-notes').value.trim();
+
+  setStatus('Processing transfer…');
+  document.getElementById('confirm-btn').disabled = true;
+
+  try {
+    const res  = await fetch('/inventory/transfer/confirm/', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        barcode:       scannedBarcode,
+        from_location: from,
+        to_location:   to,
+        quantity:      qty,
+        reason:        reason,
+        performed_by:  workerName || workerId,
+        notes:         notes,
+      }),
+    });
+    const data = await res.json();
+    if (data.ok) showSuccess(data);
+    else         showError(data.error);
+  } catch(e) {
+    showError('Network error — please try again.');
+  }
+}
+
+function showSuccess(data) {
+  document.getElementById('ok-qty').textContent    = data.quantity + ' units';
+  document.getElementById('ok-route').textContent  = data.from_loc + '  →  ' + data.to_loc;
+  document.getElementById('ok-detail').innerHTML   =
+    data.product_name + ' · ' + data.sku + '<br>' +
+    data.reason + '<br>' + data.timestamp;
+  document.getElementById('ok-stock').textContent  =
+    data.from_loc + ': ' + data.from_qty + '  |  ' + data.to_loc + ': ' + data.to_qty;
+  const w = document.getElementById('ok-warn');
+  if (data.warning) { w.textContent = data.warning; w.style.display='block'; }
+  else w.style.display = 'none';
+  document.getElementById('result-ok').classList.add('show');
+  okBeep(); setStatus('Transfer complete ✓', 'ok');
+}
+
+function showError(msg) {
+  document.getElementById('err-detail').textContent = msg;
+  document.getElementById('result-err').classList.add('show');
+  errBeep(); setStatus('Error — ' + msg, 'err');
+  document.getElementById('confirm-btn').disabled = false;
+}
+
+function clearAndNext() {
+  document.getElementById('result-ok').classList.remove('show');
+  document.getElementById('result-err').classList.remove('show');
+  clearProduct();
+  document.getElementById('inp-qty').value = '1';
+  setStatus('Ready — scan next product');
+}
+</script>
+</body>
+</html>

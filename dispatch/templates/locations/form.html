@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if mode == 'add' %}Add Location{% else %}Edit — {{ location.name }}{% endif %} — Pacific Retail</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+a { color: #4a9eff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  background: #16161f; border-bottom: 1px solid #2a2a3a;
+  padding: 13px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 800; color: #00d4a0; }
+.spacer { flex: 1; }
+.nav a {
+  padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+}
+.nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+
+.page-wrap {
+  max-width: 820px; margin: 0 auto; padding: 24px;
+  display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: start;
+}
+@media (max-width: 700px) { .page-wrap { grid-template-columns: 1fr; } }
+
+.form-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px;
+  padding: 24px; display: flex; flex-direction: column; gap: 16px;
+  position: sticky; top: 16px;
+}
+.form-card h2 { font-size: .95rem; font-weight: 800; color: #00d4a0; }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: .72rem; font-weight: 700; color: #6b6b80;
+  letter-spacing: .08em; text-transform: uppercase; }
+.field input, .field textarea {
+  padding: 10px 12px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 10px; color: #e8e8f0; font-size: .9rem; outline: none;
+  transition: border-color .2s; width: 100%;
+}
+.field input:focus, .field textarea:focus { border-color: #00d4a0; }
+.field textarea { resize: vertical; min-height: 68px; }
+.field .hint { font-size: .72rem; color: #6b6b80; margin-top: 2px; }
+
+.submit-btn {
+  padding: 13px; background: #00d4a0; color: #000; border: none;
+  border-radius: 12px; font-size: 1rem; font-weight: 800; cursor: pointer;
+  transition: opacity .15s;
+}
+.submit-btn:hover { opacity: .85; }
+
+.msg-ok  { padding: 12px 14px; background: #003d1e; border: 1px solid #00d26a;
+  border-radius: 10px; color: #00d26a; font-size: .88rem; }
+.msg-err { padding: 12px 14px; background: #3d0000; border: 1px solid #ff4545;
+  border-radius: 10px; color: #ff4545; font-size: .88rem; }
+
+.info-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 14px;
+  padding: 22px; display: flex; flex-direction: column; gap: 14px;
+}
+.info-card h3 { font-size: .85rem; font-weight: 800; color: #e8e8f0; }
+
+.danger-zone {
+  background: #1a0000; border: 1px solid #ff454444; border-radius: 14px; padding: 18px 20px;
+}
+.danger-zone h3 { font-size: .83rem; font-weight: 800; color: #ff4545; margin-bottom: 8px; }
+.danger-zone p  { font-size: .8rem; color: #a07070; margin-bottom: 12px; }
+.danger-btn {
+  padding: 9px 16px; background: transparent; border: 1px solid #ff454466;
+  border-radius: 8px; color: #ff4545; font-size: .83rem; font-weight: 700;
+  cursor: pointer; transition: all .15s;
+}
+.danger-btn:hover { background: #ff454422; border-color: #ff4545; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>{% if mode == 'add' %}➕ Add Location{% else %}✏️ Edit Location{% endif %}</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/locations/">← Locations</a>
+    {% if mode == 'edit' %}
+    <a href="/locations/{{ location.id }}/">Details</a>
+    <a href="/locations/add/">+ Add New</a>
+    {% endif %}
+    <a href="/dashboard/">Dashboard</a>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+  <div class="form-card">
+    <h2>{% if mode == 'add' %}New Location{% else %}{{ location.name }}{% endif %}</h2>
+
+    {% if message %}<div class="msg-ok">{{ message }}</div>{% endif %}
+    {% if error   %}<div class="msg-err">{{ error }}</div>{% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="field" style="margin-bottom:12px">
+        <label>City *</label>
+        <input type="text" name="city" required
+               placeholder="e.g. Mumbai, Delhi, Bangalore"
+               value="{% if location %}{{ location.city }}{% endif %}"
+               list="city-suggestions" autocomplete="off">
+        <datalist id="city-suggestions">
+          {% for c in city_suggestions %}
+          <option value="{{ c }}">
+          {% endfor %}
+        </datalist>
+      </div>
+
+      <div class="field" style="margin-bottom:12px">
+        <label>Location (Store / Warehouse) *</label>
+        <input type="text" name="location_name" required
+               placeholder="e.g. Andheri Store, Malad Warehouse, Godown 2"
+               value="{% if location %}{{ location.location_name }}{% endif %}"
+               list="loc-suggestions" autocomplete="off">
+        <datalist id="loc-suggestions">
+          {% for l in loc_suggestions %}
+          <option value="{{ l }}">
+          {% endfor %}
+        </datalist>
+        <span class="hint">The store or warehouse name within that city.</span>
+      </div>
+
+      <div class="field" style="margin-bottom:12px">
+        <label>Rack / Zone *</label>
+        <input type="text" name="rack" required
+               placeholder="e.g. Rack A1, Picking Zone, QC Bay, Shelf 3"
+               value="{% if location %}{{ location.rack }}{% endif %}">
+        <span class="hint">Specific rack, shelf, bay, or zone inside the location.</span>
+      </div>
+
+      <!-- Live name preview -->
+      <div id="name-preview" style="display:none;background:#0a1a0e;border:1px solid #00d4a044;
+           border-radius:8px;padding:9px 12px;font-size:.82rem;color:#6b6b80;margin-bottom:4px">
+        Full name: <strong id="name-preview-val" style="color:#00d4a0;font-family:'Courier New',monospace"></strong>
+      </div>
+
+      <div class="field" style="margin-bottom:16px">
+        <label>Description <span style="font-weight:400;text-transform:none">(optional)</span></label>
+        <textarea name="description"
+                  placeholder="e.g. Ground floor, rows 3–6, near loading bay">{% if location %}{{ location.description }}{% endif %}</textarea>
+      </div>
+
+      <button type="submit" class="submit-btn">
+        {% if mode == 'add' %}Create Location →{% else %}Save Changes →{% endif %}
+      </button>
+    </form>
+
+    <script>
+    const cityInput = document.querySelector('[name=city]');
+    const locInput  = document.querySelector('[name=location_name]');
+    const rackInput = document.querySelector('[name=rack]');
+    const preview   = document.getElementById('name-preview');
+    const previewVal = document.getElementById('name-preview-val');
+
+    function updatePreview() {
+      const c = cityInput.value.trim();
+      const l = locInput.value.trim();
+      const r = rackInput.value.trim();
+      if (c || l || r) {
+        previewVal.textContent = [c, l, r].filter(Boolean).join(' › ');
+        preview.style.display = 'block';
+      } else {
+        preview.style.display = 'none';
+      }
+    }
+    [cityInput, locInput, rackInput].forEach(el => el.addEventListener('input', updatePreview));
+    updatePreview();
+    </script>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:18px">
+
+    {% if mode == 'edit' %}
+    <div class="info-card">
+      <h3>ℹ️ Info</h3>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:.85rem">
+        <div style="display:flex;justify-content:space-between">
+          <span style="color:#6b6b80">Status</span>
+          <span style="font-weight:700;color:{% if location.is_active %}#00d4a0{% else %}#6b6b80{% endif %}">
+            {% if location.is_active %}Active{% else %}Inactive{% endif %}
+          </span>
+        </div>
+      </div>
+      <a href="/locations/{{ location.id }}/"
+         style="display:block;text-align:center;padding:10px;background:#0a1a2e;border:1px solid #1a3a5e;border-radius:10px;color:#4a9eff;font-weight:700;font-size:.85rem">
+        📊 View Stock Snapshot & Transfer History →
+      </a>
+    </div>
+
+    <div class="danger-zone">
+      <h3>⚠ Danger Zone</h3>
+      <p>Deactivating removes this location from scanner dropdowns. Existing stock records and transfer history are preserved.</p>
+      <button class="danger-btn"
+              onclick="toggleFromEdit({{ location.id }}, {{ location.is_active|yesno:'true,false' }})">
+        {% if location.is_active %}Deactivate Location{% else %}Reactivate Location{% endif %}
+      </button>
+    </div>
+
+    {% else %}
+    <div class="info-card">
+      <h3>💡 Tips</h3>
+      <ul style="font-size:.82rem;color:#6b6b80;line-height:1.9;padding-left:1.2em">
+        <li>Examples: <em>Backstore</em>, <em>Picking Zone</em>, <em>QC Bay</em>, <em>Damage Area</em>, <em>Store Floor</em>.</li>
+        <li>Once created, use <strong>Stock In</strong> to put inventory into this location.</li>
+        <li>The <strong>Transfer</strong> module moves stock between locations.</li>
+        <li>Inactive locations are hidden from scanner dropdowns but retain all data.</li>
+      </ul>
+    </div>
+    {% endif %}
+
+  </div>
+
+</div>
+
+{% if mode == 'edit' %}
+<script>
+async function toggleFromEdit(id, currentlyActive) {
+  if (currentlyActive && !confirm('Deactivate this location?')) return;
+  try {
+    const r = await fetch(`/locations/${id}/toggle/`, { method: 'POST',
+      headers: {'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json'} });
+    const d = await r.json();
+    if (d.ok) location.reload();
+  } catch(e) { alert('Network error.'); }
+}
+</script>
+{% endif %}
+</body>
+</html>

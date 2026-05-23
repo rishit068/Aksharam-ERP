@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Dispatch Scanner — Pacific Retail</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f; --surface: #16161f; --border: #2a2a3a; --text: #e8e8f0;
+    --muted: #6b6b80; --accent: #4a9eff; --green: #00d26a; --green-bg: #003d1e;
+    --red: #ff4545; --red-bg: #3d0000; --yellow: #ffd166; --orange: #ff9800;
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif; }
+
+  /* ── Worker login ── */
+  #worker-screen {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; padding: 24px; gap: 16px;
+  }
+  .logo { font-size: 2rem; font-weight: 800; color: var(--accent); letter-spacing: -1px; }
+  #worker-screen h1 { font-size: 1.5rem; font-weight: 700; text-align: center; }
+  #worker-screen p  { color: var(--muted); text-align: center; font-size: .95rem; }
+  .input-group { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; }
+  .field-label { font-size: .75rem; font-weight: 700; color: var(--muted); letter-spacing: .08em;
+    text-transform: uppercase; margin-bottom: 2px; }
+  .big-input, .big-select {
+    width: 100%; padding: 16px 18px; background: var(--surface); border: 2px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 1.1rem; outline: none;
+    transition: border-color .2s; appearance: none;
+  }
+  .big-input:focus, .big-select:focus { border-color: var(--accent); }
+  .big-select option { background: var(--surface); }
+  .big-btn {
+    width: 100%; padding: 18px; border: none; border-radius: 12px; font-size: 1.15rem;
+    font-weight: 700; cursor: pointer; transition: opacity .15s;
+  }
+  .big-btn:active { opacity: .75; }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-danger  { background: var(--red);    color: #fff; }
+  .btn-success { background: var(--green);  color: #000; }
+
+  /* ── Main scanner UI ── */
+  #scan-screen { display: none; min-height: 100vh; flex-direction: column; }
+
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .worker-tag {
+    background: var(--border); border-radius: 8px; padding: 5px 10px;
+    font-size: .8rem; font-weight: 600; color: var(--accent);
+  }
+  .loc-tag {
+    background: #1a1a00; border: 1px solid var(--yellow); border-radius: 8px;
+    padding: 5px 10px; font-size: .8rem; font-weight: 600; color: var(--yellow);
+  }
+  .logout-btn {
+    padding: 7px 12px; background: transparent; border: 1px solid var(--border);
+    border-radius: 8px; color: var(--muted); font-size: .8rem; cursor: pointer;
+  }
+  .nav-links { display: flex; gap: 6px; flex-wrap: wrap; }
+  .nav-links a {
+    padding: 7px 12px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--muted); font-size: .8rem; text-decoration: none;
+  }
+  .nav-links a:hover { border-color: var(--accent); color: var(--text); }
+
+  /* ── Mode toggle bar ── */
+  .mode-bar {
+    background: #0d0d18; border-bottom: 2px solid var(--border);
+    padding: 10px 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .mode-bar-label {
+    font-size: .68rem; font-weight: 800; letter-spacing: .12em; color: var(--muted);
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .mode-toggle {
+    display: flex; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden; flex: 1; max-width: 380px;
+  }
+  .mode-toggle button {
+    flex: 1; padding: 9px 10px; background: transparent; border: none;
+    color: var(--muted); font-size: .8rem; font-weight: 700; cursor: pointer;
+    transition: all .18s; line-height: 1.2; text-align: center;
+  }
+  .mode-toggle button.mode-active.phase1-active {
+    background: #1a1400; color: var(--yellow); border-right: 1px solid var(--border);
+  }
+  .mode-toggle button.mode-active.phase2-active {
+    background: #001628; color: var(--accent);
+  }
+  .mode-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 20px;
+    font-size: .7rem; font-weight: 800; letter-spacing: .06em; white-space: nowrap;
+  }
+  .badge-phase1 { background: #332800; color: var(--yellow); border: 1px solid #554400; }
+  .badge-phase2 { background: #001a33; color: var(--accent); border: 1px solid #003366; }
+
+  /* ── Camera ── */
+  #camera-section { position: relative; background: #000; }
+  #reader { width: 100%; }
+  #camera-error {
+    display: none; padding: 18px 16px; background: #1a1000; border-bottom: 2px solid var(--yellow);
+    color: var(--yellow); font-size: .9rem; text-align: center;
+  }
+
+  /* ── Slots ── */
+  .slots-area { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .slot {
+    background: var(--surface); border: 2px dashed var(--border);
+    border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 5px;
+    transition: border-color .2s, background .2s;
+  }
+  .slot.filled  { border-style: solid; border-color: var(--green); background: #0a1f12; }
+  .slot.waiting { border-color: var(--yellow); }
+  .slot-label   { font-size: .7rem; font-weight: 700; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+  .slot-value   { font-size: 1.15rem; font-weight: 700; color: var(--text); word-break: break-all; }
+  .slot-sub     { font-size: .82rem; color: var(--muted); }
+
+  /* ── Phase 1 Product Picker ── */
+  #product-picker {
+    display: none; background: var(--surface); border-bottom: 2px solid var(--yellow);
+  }
+  .picker-header {
+    padding: 12px 14px 8px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .picker-title {
+    font-size: .72rem; font-weight: 800; letter-spacing: .1em; color: var(--yellow);
+    text-transform: uppercase; flex: 1;
+  }
+  .picker-cancel {
+    padding: 5px 12px; background: transparent; border: 1px solid var(--border);
+    border-radius: 8px; color: var(--muted); font-size: .78rem; cursor: pointer;
+  }
+  #product-search {
+    margin: 10px 14px 8px; padding: 11px 14px; background: var(--bg);
+    border: 1px solid var(--border); border-radius: 10px; color: var(--text);
+    font-size: .95rem; outline: none; width: calc(100% - 28px);
+    transition: border-color .2s;
+  }
+  #product-search:focus { border-color: var(--yellow); }
+  #product-list {
+    overflow-y: auto; max-height: 260px; padding-bottom: 8px;
+  }
+  .prod-item {
+    padding: 11px 14px; border-bottom: 1px solid #1a1a24; cursor: pointer;
+    display: flex; align-items: center; gap: 10px; transition: background .1s;
+  }
+  .prod-item:hover, .prod-item:active { background: #1a1a2a; }
+  .prod-item-info { flex: 1; min-width: 0; }
+  .prod-item-name { font-weight: 700; color: var(--text); font-size: .9rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prod-item-sku  { font-size: .76rem; font-family: 'Courier New', monospace;
+    color: var(--yellow); margin-top: 2px; }
+  .prod-item-brand { font-size: .72rem; color: var(--muted); margin-top: 1px; }
+  .prod-item-arrow { color: var(--muted); font-size: .9rem; flex-shrink: 0; }
+  #picker-empty { padding: 24px; text-align: center; color: var(--muted); font-size: .88rem; display: none; }
+  #picker-loading { padding: 20px; text-align: center; color: var(--muted); font-size: .85rem; }
+
+  /* ── Manual input ── */
+  .manual-area { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .manual-area label { font-size: .75rem; color: var(--muted); font-weight: 600; letter-spacing: .05em; }
+  .manual-row { display: flex; gap: 8px; }
+  .manual-row .big-input { flex: 1; padding: 13px 14px; font-size: .95rem; }
+  .manual-row .big-btn { flex-shrink: 0; padding: 13px 18px; font-size: .95rem; width: auto; }
+
+  /* ── Full-screen result overlays ── */
+  .result-overlay {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    flex-direction: column; align-items: center; justify-content: center;
+    padding: 32px 24px; gap: 16px; text-align: center;
+  }
+  .result-overlay.show { display: flex; }
+  #result-ok  { background: var(--green-bg); }
+  #result-err { background: var(--red-bg); }
+  .result-icon  { font-size: 5rem; line-height: 1; }
+  .result-title { font-size: 2.8rem; font-weight: 900; letter-spacing: -1px; }
+  #result-ok  .result-title { color: var(--green); }
+  #result-err .result-title { color: var(--red); }
+  .result-product { font-size: 1.4rem; font-weight: 700; color: var(--text); }
+  .result-detail  { font-size: .95rem; color: var(--muted); line-height: 1.5; }
+  .result-photo   { max-width: 130px; max-height: 130px; border-radius: 12px;
+    object-fit: cover; border: 2px solid rgba(255,255,255,.15); }
+  .result-warning { background: #332200; border: 1px solid var(--orange); border-radius: 8px;
+    padding: 10px 16px; font-size: .9rem; color: var(--orange); max-width: 360px; }
+  .result-tap { font-size: .85rem; color: var(--muted); margin-top: 8px; }
+  .result-mode-badge { margin-bottom: -4px; }
+
+  /* ── Status bar ── */
+  #status-bar {
+    position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+    border-top: 1px solid var(--border); padding: 9px 16px; font-size: .82rem;
+    color: var(--muted); text-align: center;
+  }
+  .status-msg { transition: color .3s; }
+  .status-msg.ok  { color: var(--green); }
+  .status-msg.err { color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- ── Worker Login ── -->
+<div id="worker-screen">
+  <div class="logo">Pacific ERP</div>
+  <h1>Dispatch Scanner</h1>
+  <p>Enter your details to begin</p>
+  <div class="input-group">
+    <div>
+      <div class="field-label">Worker ID *</div>
+      <input id="wid-input" class="big-input" type="text" placeholder="e.g. W001"
+             autocomplete="off" autocapitalize="characters">
+    </div>
+    <div>
+      <div class="field-label">Your Name (optional)</div>
+      <input id="wname-input" class="big-input" type="text" placeholder="e.g. Raju"
+             autocomplete="off">
+    </div>
+    <div>
+      <div class="field-label">Location / Zone *</div>
+      <select id="location-select" class="big-select">
+        <option value="">— Select your location —</option>
+        {% for loc in locations %}
+        <option value="{{ loc.id }}">{{ loc.name }}</option>
+        {% endfor %}
+      </select>
+      {% if not locations %}
+      <p style="color:var(--yellow);font-size:.82rem;margin-top:6px">
+        ⚠️ No locations configured yet.
+        <a href="/admin/dispatch/location/add/" style="color:var(--accent)">Add one in Admin →</a>
+      </p>
+      {% endif %}
+    </div>
+    <button class="big-btn btn-primary" onclick="startSession()">Start Scanning</button>
+  </div>
+</div>
+
+<!-- ── Main Scan Screen ── -->
+<div id="scan-screen">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <span class="worker-tag" id="worker-tag">Worker —</span>
+      <span class="loc-tag" id="loc-tag">📍 —</span>
+      <div class="nav-links">
+        <a href="/dashboard/">Dashboard</a>
+        <a href="/inventory/">Inventory</a>
+        <a href="/returns/">Returns</a>
+        <a href="/records/">Records</a>
+        <a href="/barcodes/">Barcodes</a>
+      </div>
+    </div>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Mode toggle bar -->
+  <div class="mode-bar">
+    <span class="mode-bar-label">Mode</span>
+    <div class="mode-toggle">
+      <button id="btn-phase1" class="phase1-active" onclick="setMode('phase1')">
+        ⚡ Quick — Phase 1<br>
+        <span style="font-size:.68rem;font-weight:600;opacity:.8">Order + AWB + Dropdown</span>
+      </button>
+      <button id="btn-phase2" onclick="setMode('phase2')">
+        🔒 Double Lock — Phase 2<br>
+        <span style="font-size:.68rem;font-weight:600;opacity:.8">Order + AWB + Barcode</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Camera -->
+  <div id="camera-section">
+    <div id="reader"></div>
+    <div id="camera-error">
+      📵 Camera permission denied or unavailable.<br>
+      Use the manual input below, or check your browser settings.
+    </div>
+  </div>
+
+  <!-- Slots -->
+  <div class="slots-area">
+    <!-- AWB = primary, always shown first and prominently -->
+    <div class="slot" id="slot-awb" style="border-color:#4a9eff">
+      <div class="slot-label" id="awb-slot-label">📬 AWB / Tracking No. <span id="awb-required-tag" style="color:#4a9eff;font-size:.65rem;margin-left:4px">● SCAN TO DISPATCH</span></div>
+      <div class="slot-value" id="awb-display">Scan AWB barcode from shipping label…</div>
+      <div class="slot-sub"   id="awb-sub"></div>
+    </div>
+    <!-- Order ID — optional in Phase 1, required in Phase 2 -->
+    <div class="slot" id="slot-order">
+      <div class="slot-label">Order ID <span id="order-opt-tag" style="color:var(--muted);font-size:.65rem;margin-left:4px"></span></div>
+      <div class="slot-value" id="order-display">—</div>
+      <div class="slot-sub"   id="order-platform"></div>
+    </div>
+    <!-- Product — optional in Phase 1, required in Phase 2 -->
+    <div class="slot" id="slot-product" onclick="onProductSlotTap()">
+      <div class="slot-label" id="product-slot-label">Product <span id="product-opt-tag" style="color:var(--muted);font-size:.65rem;margin-left:4px"></span></div>
+      <div class="slot-value" id="product-display">—</div>
+      <div class="slot-sub"   id="product-sub"></div>
+    </div>
+  </div>
+
+  <!-- Phase 1: Product Picker Panel -->
+  <div id="product-picker">
+    <div class="picker-header">
+      <span class="picker-title">⚡ Select Product</span>
+      <button class="picker-cancel" onclick="cancelProductPick()">✕ Cancel</button>
+    </div>
+    <input id="product-search" type="text" placeholder="Search by name or SKU…"
+           autocomplete="off" oninput="renderProductList(this.value)">
+    <div id="product-list">
+      <div id="picker-loading">Loading products…</div>
+    </div>
+    <div id="picker-empty">No products found</div>
+  </div>
+
+  <!-- Manual input -->
+  <div class="manual-area">
+    <label id="manual-label">MANUAL / USB SCANNER INPUT</label>
+    <div class="manual-row">
+      <input id="manual-input" class="big-input" type="text"
+             placeholder="Paste or type barcode / order ID" autocomplete="off">
+      <button class="big-btn btn-primary" onclick="submitManual()">GO</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Success Overlay ── -->
+<div class="result-overlay" id="result-ok" onclick="clearAndNext()">
+  <div class="result-mode-badge" id="ok-mode-badge"></div>
+  <div class="result-icon">✅</div>
+  <div class="result-title">DISPATCHED</div>
+  <img id="ok-photo" class="result-photo" style="display:none" src="" alt="">
+  <div class="result-product" id="ok-product"></div>
+  <div class="result-detail"  id="ok-detail"></div>
+  <div id="ok-awb" style="font-family:'Courier New',monospace;font-size:.88rem;
+       color:#00d4a0;background:#001a14;padding:6px 14px;border-radius:8px;
+       border:1px solid #00d4a066;display:none"></div>
+  <div id="ok-warning" class="result-warning" style="display:none"></div>
+  <div class="result-tap">Tap anywhere to scan next order</div>
+</div>
+
+<!-- ── Error Overlay ── -->
+<div class="result-overlay" id="result-err" onclick="clearAndNext()">
+  <div class="result-icon">🚫</div>
+  <div class="result-title">STOP</div>
+  <div class="result-detail" id="err-detail"
+       style="font-size:1.15rem;color:#ff7777;font-weight:700"></div>
+  <div class="result-tap">Tap anywhere to try again</div>
+</div>
+
+<!-- ── Status Bar ── -->
+<div id="status-bar"><span class="status-msg" id="status-msg">Ready</span></div>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+// ── Audio ──────────────────────────────────────────────────────────────────────
+const ctx = new (window.AudioContext || window.webkitAudioContext)();
+function beep(freq, dur, type='square', vol=0.3) {
+  try {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.start(); o.stop(ctx.currentTime + dur);
+  } catch(e) {}
+}
+function acceptBeep()  { beep(880, 0.12); }
+function successBeep() { beep(660, 0.1); setTimeout(()=>beep(990,0.2),120); }
+function errorBeep()   { beep(200,0.3,'sawtooth'); setTimeout(()=>beep(150,0.4,'sawtooth'),150); }
+
+// ── Session ────────────────────────────────────────────────────────────────────
+let workerId = '', workerName = '', locationId = '', locationName = '';
+
+function startSession() {
+  const id = document.getElementById('wid-input').value.trim();
+  if (!id) { alert('Please enter your Worker ID'); return; }
+  const locSel = document.getElementById('location-select');
+  workerId     = id;
+  workerName   = document.getElementById('wname-input').value.trim();
+  locationId   = locSel.value;
+  locationName = locSel.options[locSel.selectedIndex]?.text || '';
+  if (locationId === '') locationName = 'No location';
+  sessionStorage.setItem('workerId',     workerId);
+  sessionStorage.setItem('workerName',   workerName);
+  sessionStorage.setItem('locationId',   locationId);
+  sessionStorage.setItem('locationName', locationName);
+  showScanScreen();
+}
+
+function logout() {
+  ['workerId','workerName','locationId','locationName'].forEach(k => sessionStorage.removeItem(k));
+  workerId = workerName = locationId = locationName = '';
+  document.getElementById('scan-screen').style.display = 'none';
+  document.getElementById('worker-screen').style.display = 'flex';
+}
+
+function showScanScreen() {
+  document.getElementById('worker-screen').style.display = 'none';
+  document.getElementById('scan-screen').style.display   = 'flex';
+  document.getElementById('worker-tag').textContent =
+    '👷 ' + workerId + (workerName ? ' · ' + workerName : '');
+  document.getElementById('loc-tag').textContent = '📍 ' + (locationName || 'No location');
+  updateModeUI();
+  loadProducts();
+  initCamera();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  // Restore mode
+  scanMode = sessionStorage.getItem('scanMode') || 'phase1';
+
+  const id = sessionStorage.getItem('workerId');
+  if (id) {
+    workerId     = id;
+    workerName   = sessionStorage.getItem('workerName')   || '';
+    locationId   = sessionStorage.getItem('locationId')   || '';
+    locationName = sessionStorage.getItem('locationName') || '';
+    document.getElementById('wid-input').value   = workerId;
+    document.getElementById('wname-input').value = workerName;
+    if (locationId) document.getElementById('location-select').value = locationId;
+    showScanScreen();
+  }
+
+  document.getElementById('manual-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitManual();
+  });
+  document.getElementById('product-search').addEventListener('keydown', e => {
+    if (e.key === 'Escape') cancelProductPick();
+  });
+});
+
+// ── Scan Mode ─────────────────────────────────────────────────────────────────
+let scanMode = 'phase1'; // 'phase1' or 'phase2'
+
+function setMode(mode) {
+  if (scanMode === mode) return;
+  scanMode = mode;
+  sessionStorage.setItem('scanMode', mode);
+  clearAndNext();
+  updateModeUI();
+}
+
+function updateModeUI() {
+  const b1 = document.getElementById('btn-phase1');
+  const b2 = document.getElementById('btn-phase2');
+
+  const orderOptTag   = document.getElementById('order-opt-tag');
+  const productOptTag = document.getElementById('product-opt-tag');
+  const awbReqTag     = document.getElementById('awb-required-tag');
+  const manLabel      = document.getElementById('manual-label');
+
+  if (scanMode === 'phase1') {
+    b1.classList.add('mode-active');
+    b2.classList.remove('mode-active');
+    orderOptTag.textContent   = '(optional)';
+    productOptTag.textContent = '(optional — tap to select)';
+    awbReqTag.style.display   = 'inline';
+    manLabel.textContent = 'MANUAL INPUT — paste AWB, Order ID, or product barcode';
+    // Product slot is tappable in Phase 1
+    document.getElementById('slot-product').style.cursor = 'pointer';
+  } else {
+    b2.classList.add('mode-active');
+    b1.classList.remove('mode-active');
+    orderOptTag.textContent   = '(required)';
+    productOptTag.textContent = '(required — scan barcode)';
+    awbReqTag.style.display   = 'inline';
+    manLabel.textContent = 'MANUAL / USB SCANNER INPUT';
+    document.getElementById('slot-product').style.cursor = 'default';
+  }
+  updateAWBSlot();
+  updateOrderSlot();
+  updateProductSlot();
+}
+
+// ── Phase 1 — Product Picker ───────────────────────────────────────────────────
+let allProducts = [];
+let filteredProducts = [];
+
+async function loadProducts() {
+  try {
+    const res = await fetch('/api/products/');
+    const data = await res.json();
+    allProducts = data.products || [];
+    document.getElementById('picker-loading').style.display = 'none';
+  } catch(e) {
+    document.getElementById('picker-loading').textContent = 'Could not load products';
+    console.warn('Phase 1 product load failed:', e);
+  }
+}
+
+function showProductPicker() {
+  const picker = document.getElementById('product-picker');
+  picker.style.display = 'block';
+  const search = document.getElementById('product-search');
+  search.value = '';
+  renderProductList('');
+  setTimeout(() => search.focus(), 80);
+}
+
+function hideProductPicker() {
+  document.getElementById('product-picker').style.display = 'none';
+}
+
+function cancelProductPick() {
+  hideProductPicker();
+  scannedOrder = null; scannedAWB = null;
+  updateOrderSlot(); updateAWBSlot(); updateProductSlot();
+  setStatus('Cancelled — rescan the shipping label');
+}
+
+function renderProductList(query) {
+  const list = document.getElementById('product-list');
+  const emptyEl = document.getElementById('picker-empty');
+  const q = query.trim().toLowerCase();
+
+  filteredProducts = q
+    ? allProducts.filter(p =>
+        p.product_name.toLowerCase().includes(q) ||
+        p.sku_code.toLowerCase().includes(q) ||
+        p.brand.toLowerCase().includes(q)
+      )
+    : allProducts;
+
+  if (filteredProducts.length === 0) {
+    list.innerHTML = '';
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+
+  list.innerHTML = filteredProducts.map((p, idx) => `
+    <div class="prod-item" onclick="selectProductByIdx(${idx})">
+      <div class="prod-item-info">
+        <div class="prod-item-name">${escHtml(p.product_name)}</div>
+        <div class="prod-item-sku">${escHtml(p.sku_code)}</div>
+        <div class="prod-item-brand">${escHtml(p.brand)}</div>
+      </div>
+      <div class="prod-item-arrow">›</div>
+    </div>
+  `).join('');
+}
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function selectProductByIdx(idx) {
+  const p = filteredProducts[idx];
+  if (!p) return;
+  scannedProduct = {
+    sku:       p.sku_code,
+    name:      p.product_name,
+    brand:     p.brand,
+    barcode:   p.barcode_value,
+    photo_url: null,
+  };
+  hideProductPicker();
+  updateProductSlot();
+  acceptBeep();
+  if (scanMode === 'phase1') {
+    setStatus('Product selected ✓ — now scan AWB barcode to dispatch', 'ok');
+    // Phase 1: wait for AWB scan to trigger dispatch
+  } else {
+    setStatus('Product selected ✓', 'ok');
+    if (scannedOrder && scannedAWB && scannedProduct) doConfirm();
+  }
+}
+
+// ── Scan state ─────────────────────────────────────────────────────────────────
+let scannedOrder = null, scannedAWB = null, scannedProduct = null;
+let scanning = true, lastRaw = '', lastRawTime = 0;
+
+function setStatus(msg, cls='') {
+  const el = document.getElementById('status-msg');
+  el.textContent = msg; el.className = 'status-msg ' + cls;
+}
+
+async function processScan(raw) {
+  raw = raw.trim();
+  if (!raw) return;
+  const now = Date.now();
+  if (raw === lastRaw && now - lastRawTime < 2000) return;
+  lastRaw = raw; lastRawTime = now;
+
+  setStatus('Identifying…');
+  try {
+    const res  = await fetch('/identify/', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({scan: raw}),
+    });
+    const data = await res.json();
+
+    // ── Order ID ────────────────────────────────────────────────────────────
+    if (data.type === 'order') {
+      if (scannedOrder) { setStatus('Order ID already scanned', 'err'); return; }
+      scannedOrder = {value: data.value, platform: data.platform};
+      updateOrderSlot(); acceptBeep();
+      if (scanMode === 'phase1') {
+        setStatus('Order ID added ✓ — scan AWB to dispatch', 'ok');
+        // Phase 1: don't auto-dispatch yet, AWB is the trigger
+      } else {
+        setStatus('Order ID accepted — now scan AWB barcode', 'ok');
+        if (scannedAWB && scannedProduct) await doConfirm();
+      }
+
+    // ── AWB — THIS IS THE DISPATCH TRIGGER ─────────────────────────────────
+    } else if (data.type === 'awb') {
+      if (scannedAWB) { setStatus('AWB already scanned', 'err'); return; }
+      scannedAWB = data.value;
+      updateAWBSlot(); acceptBeep();
+
+      if (scanMode === 'phase1') {
+        // Phase 1: dispatch immediately with whatever extra data is available
+        setStatus('AWB scanned — dispatching…', 'ok');
+        await doConfirm();
+      } else {
+        // Phase 2: need all 3
+        const missing = [];
+        if (!scannedOrder)   missing.push('Order ID');
+        if (!scannedProduct) missing.push('product barcode');
+        if (missing.length) {
+          setStatus('AWB scanned — still need: ' + missing.join(' + '), 'ok');
+        } else {
+          await doConfirm();
+        }
+      }
+
+    // ── Product barcode ─────────────────────────────────────────────────────
+    } else if (data.type === 'product') {
+      if (scanMode === 'phase1') {
+        // Phase 1: accept product scan too (convenience for Phase 2 hybrid use)
+        scannedProduct = data;
+        updateProductSlot(); acceptBeep();
+        setStatus('Product scanned ✓ — now scan AWB to dispatch', 'ok');
+      } else {
+        scannedProduct = data;
+        updateProductSlot(); acceptBeep(); setStatus('Product accepted', 'ok');
+        if (scannedAWB && scannedOrder && scannedProduct) await doConfirm();
+      }
+
+    } else {
+      setStatus(data.error||'Unknown scan', 'err');
+    }
+
+  } catch(e) {
+    setStatus('Network error — is the server running?', 'err');
+  }
+}
+
+function updateOrderSlot() {
+  const slot = document.getElementById('slot-order');
+  if (scannedOrder) {
+    document.getElementById('order-display').textContent  = scannedOrder.value;
+    document.getElementById('order-platform').textContent = '🏪 ' + scannedOrder.platform;
+    slot.className = 'slot filled';
+  } else {
+    document.getElementById('order-display').textContent  = '—';
+    document.getElementById('order-platform').textContent =
+      scanMode === 'phase1' ? 'Optional — scan Order ID barcode from label' : 'Scan Order ID barcode';
+    slot.className = 'slot' + (scannedAWB && scanMode === 'phase2' ? ' waiting' : '');
+  }
+}
+
+function updateAWBSlot() {
+  const slot = document.getElementById('slot-awb');
+  if (scannedAWB) {
+    document.getElementById('awb-display').textContent = scannedAWB;
+    document.getElementById('awb-sub').textContent     = '✅ Dispatch triggered by this AWB';
+    slot.className = 'slot filled';
+    document.getElementById('awb-required-tag').style.display = 'none';
+  } else {
+    document.getElementById('awb-display').textContent = 'Scan AWB barcode from shipping label…';
+    document.getElementById('awb-sub').textContent     = '';
+    slot.className = 'slot waiting';
+    document.getElementById('awb-required-tag').style.display = 'inline';
+  }
+}
+
+function updateProductSlot() {
+  const slot = document.getElementById('slot-product');
+  if (scannedProduct) {
+    document.getElementById('product-display').textContent = scannedProduct.name;
+    document.getElementById('product-sub').textContent =
+      scannedProduct.sku + ' · ' + scannedProduct.brand;
+    slot.className = 'slot filled';
+  } else {
+    if (scanMode === 'phase1') {
+      document.getElementById('product-display').textContent = '—';
+      document.getElementById('product-sub').textContent = 'Tap here to select (optional)';
+      slot.className = 'slot';
+    } else {
+      document.getElementById('product-display').textContent = 'Scan product barcode…';
+      document.getElementById('product-sub').textContent = '';
+      slot.className = 'slot' + (scannedAWB && scannedOrder ? ' waiting' : '');
+    }
+  }
+}
+
+// Tap on product slot opens picker in Phase 1 (if AWB not yet scanned — so worker can pre-fill)
+function onProductSlotTap() {
+  if (scanMode !== 'phase1') return;
+  if (scannedProduct) return;  // already filled
+  if (allProducts.length === 0) { setStatus('Product list not loaded yet', 'err'); return; }
+  showProductPicker();
+}
+
+async function doConfirm() {
+  scanning = false; setStatus('Recording dispatch…');
+  try {
+    const res  = await fetch('/confirm/', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        awb_number:  scannedAWB                      || '',
+        order_id:    scannedOrder   ? scannedOrder.value   : '',
+        barcode:     scannedProduct ? scannedProduct.barcode : '',
+        worker_id:   workerId,
+        worker_name: workerName,
+        location_id: locationId,
+      }),
+    });
+    const data = await res.json();
+    if (data.ok) showSuccess(data);
+    else showError(data.error);
+  } catch(e) { showError('Network error — please try again.'); }
+}
+
+function showSuccess(data) {
+  // Mode badge on success overlay
+  const badge = document.getElementById('ok-mode-badge');
+  if (scanMode === 'phase1') {
+    badge.innerHTML = '<span class="mode-badge badge-phase1">⚡ Phase 1 — Quick Dispatch</span>';
+  } else {
+    badge.innerHTML = '<span class="mode-badge badge-phase2">🔒 Phase 2 — Double Lock</span>';
+  }
+
+  // Product line — show "No product recorded" if AWB-only dispatch
+  const prodEl = document.getElementById('ok-product');
+  if (data.product_name) {
+    prodEl.textContent = data.product_name + ' · ' + data.sku;
+    prodEl.style.color = '';
+  } else {
+    prodEl.textContent = 'No product recorded';
+    prodEl.style.color = '#6b6b80';
+  }
+
+  // Detail line — order ID optional
+  let detailHtml = '';
+  if (data.order_id) detailHtml += '<strong>' + data.order_id + '</strong><br>';
+  if (data.brand)    detailHtml += data.brand + '<br>';
+  if (data.location) detailHtml += data.location + '<br>';
+  detailHtml += data.timestamp;
+  document.getElementById('ok-detail').innerHTML = detailHtml;
+
+  // Show AWB on success overlay
+  const awbEl = document.getElementById('ok-awb');
+  if (data.awb_number) {
+    awbEl.textContent = '📬 AWB: ' + data.awb_number;
+    awbEl.style.display = 'block';
+  } else {
+    awbEl.style.display = 'none';
+  }
+
+  const photo = document.getElementById('ok-photo');
+  if (data.photo_url) { photo.src = data.photo_url; photo.style.display = 'block'; }
+  else photo.style.display = 'none';
+  const warn = document.getElementById('ok-warning');
+  if (data.stock_warning) { warn.textContent = data.stock_warning; warn.style.display = 'block'; }
+  else warn.style.display = 'none';
+  document.getElementById('result-ok').classList.add('show');
+  successBeep(); setStatus('Dispatch recorded ✓', 'ok');
+}
+
+function showError(msg) {
+  document.getElementById('err-detail').textContent = msg;
+  document.getElementById('result-err').classList.add('show');
+  errorBeep(); setStatus('Error — ' + msg, 'err');
+}
+
+function clearAndNext() {
+  document.getElementById('result-ok').classList.remove('show');
+  document.getElementById('result-err').classList.remove('show');
+  scannedOrder = null; scannedAWB = null; scannedProduct = null; lastRaw = '';
+  scanning = true;
+  hideProductPicker();
+  updateOrderSlot(); updateAWBSlot(); updateProductSlot(); setStatus('Ready');
+}
+
+function submitManual() {
+  const input = document.getElementById('manual-input');
+  const val = input.value.trim();
+  if (!val) return;
+  input.value = ''; processScan(val);
+}
+
+// ── Camera ─────────────────────────────────────────────────────────────────────
+let html5QrCode = null;
+
+function initCamera() {
+  if (typeof Html5Qrcode === 'undefined') {
+    document.getElementById('camera-error').style.display = 'block'; return;
+  }
+  html5QrCode = new Html5Qrcode('reader', {verbose: false});
+  Html5Qrcode.getCameras()
+    .then(cameras => {
+      if (!cameras || !cameras.length) {
+        document.getElementById('camera-error').style.display = 'block'; return;
+      }
+      const cam = cameras.find(c => c.label && /back|rear|environment/i.test(c.label))
+                  || cameras[cameras.length - 1];
+      return html5QrCode.start(
+        {deviceId: {exact: cam.id}},
+        {fps: 10, qrbox: {width: 280, height: 160}, aspectRatio: 1.5},
+        (decoded) => { if (scanning) processScan(decoded); },
+        () => {}
+      );
+    })
+    .catch(err => {
+      console.warn('Camera error:', err);
+      document.getElementById('camera-error').style.display = 'block';
+    });
+}
+</script>
+</body>
+</html>

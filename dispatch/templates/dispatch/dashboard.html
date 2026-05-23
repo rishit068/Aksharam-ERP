@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard — Pacific Retail ERP</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0a0a0f; --surface: #16161f; --surface2: #1c1c28; --border: #2a2a3a;
+  --text: #e8e8f0; --muted: #6b6b80; --muted2: #4a4a60;
+  --accent: #4a9eff; --green: #00d26a; --green-bg: #003d1e;
+  --red: #ff4545; --red-bg: #2a0000;
+  --yellow: #ffd166; --yellow-bg: #1a1000;
+  --orange: #ff9800; --purple: #c084fc; --teal: #00d4a0;
+}
+html, body { background: var(--bg); color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── Top bar ── */
+.topbar {
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 12px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  position: sticky; top: 0; z-index: 10;
+}
+.topbar-brand { font-size: 1.05rem; font-weight: 900; color: var(--accent); letter-spacing: -.5px; }
+.topbar-date  { font-size: .8rem; color: var(--muted); }
+.spacer { flex: 1; }
+.nav-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+.nav-pills a {
+  padding: 6px 13px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 20px; color: var(--muted); font-size: .8rem; font-weight: 600;
+}
+.nav-pills a:hover { border-color: var(--accent); color: var(--text); text-decoration: none; }
+.nav-pills a.active { background: var(--accent); border-color: var(--accent); color: #000; }
+
+/* ── Grid layout ── */
+.page { padding: 20px 24px 80px; max-width: 1400px; margin: 0 auto; }
+
+.section-title {
+  font-size: .68rem; font-weight: 800; letter-spacing: .14em; color: var(--muted);
+  text-transform: uppercase; margin-bottom: 10px; margin-top: 24px;
+  display: flex; align-items: center; gap: 8px;
+}
+.section-title::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+/* ── KPI cards row ── */
+.kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.kpi-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;
+  position: relative; overflow: hidden;
+}
+.kpi-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.kpi-green::before  { background: var(--green); }
+.kpi-blue::before   { background: var(--accent); }
+.kpi-yellow::before { background: var(--yellow); }
+.kpi-purple::before { background: var(--purple); }
+.kpi-red::before    { background: var(--red); }
+.kpi-teal::before   { background: var(--teal); }
+
+.kpi-label { font-size: .7rem; font-weight: 700; color: var(--muted); letter-spacing: .08em;
+  text-transform: uppercase; }
+.kpi-value { font-size: 2.4rem; font-weight: 900; line-height: 1.1; }
+.kpi-green  .kpi-value { color: var(--green); }
+.kpi-blue   .kpi-value { color: var(--accent); }
+.kpi-yellow .kpi-value { color: var(--yellow); }
+.kpi-purple .kpi-value { color: var(--purple); }
+.kpi-red    .kpi-value { color: var(--red); }
+.kpi-teal   .kpi-value { color: var(--teal); }
+
+.kpi-sub { font-size: .75rem; color: var(--muted); margin-top: 2px; }
+.delta-up   { color: var(--green);  font-weight: 700; }
+.delta-down { color: var(--red);    font-weight: 700; }
+.delta-flat { color: var(--muted);  font-weight: 700; }
+
+/* ── Two-column grid ── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+@media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .kpi-row { grid-template-columns: 1fr 1fr; } }
+
+/* ── Cards ── */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 16px 18px;
+}
+.card-title {
+  font-size: .72rem; font-weight: 800; letter-spacing: .1em; color: var(--muted);
+  text-transform: uppercase; margin-bottom: 14px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.card-title a { font-size: .72rem; font-weight: 600; color: var(--accent); text-transform: none; letter-spacing: 0; }
+
+/* ── Bar chart (7-day trend) ── */
+.bar-chart {
+  display: flex; align-items: flex-end; gap: 6px; height: 100px;
+}
+.bar-col {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.bar-fill {
+  width: 100%; border-radius: 4px 4px 0 0; background: var(--accent);
+  transition: height .3s; min-height: 3px;
+}
+.bar-col.today .bar-fill { background: var(--green); }
+.bar-label { font-size: .6rem; color: var(--muted); font-weight: 600; text-align: center; }
+.bar-count  { font-size: .62rem; color: var(--muted2); }
+.bar-col.today .bar-label { color: var(--green); }
+.bar-col.today .bar-count  { color: var(--green); }
+
+/* ── Row lists ── */
+.row-list { display: flex; flex-direction: column; gap: 7px; }
+.row-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 11px; background: var(--surface2); border-radius: 10px;
+}
+.row-rank  { font-size: .7rem; color: var(--muted2); font-weight: 800; min-width: 18px; text-align: center; }
+.row-name  { flex: 1; min-width: 0; }
+.row-main  { font-size: .85rem; font-weight: 700; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-sub   { font-size: .72rem; color: var(--muted); }
+.row-count { font-size: .9rem; font-weight: 900; min-width: 32px; text-align: right; }
+.row-bar   { height: 4px; border-radius: 2px; margin-top: 4px; background: var(--accent); }
+
+/* Worker bar colours by rank */
+.rank-1 .row-bar { background: var(--green); }
+.rank-1 .row-count { color: var(--green); }
+.rank-2 .row-bar { background: var(--accent); }
+.rank-2 .row-count { color: var(--accent); }
+.rank-3 .row-bar { background: var(--teal); }
+.rank-3 .row-count { color: var(--teal); }
+
+/* ── Stock alert list ── */
+.alert-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 10px; margin-bottom: 5px;
+}
+.alert-out  { background: #1a0000; border: 1px solid #3d0000; }
+.alert-low  { background: #1a1000; border: 1px solid #3d2800; }
+.alert-dot  { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-out    { background: var(--red); }
+.dot-low    { background: var(--yellow); }
+.alert-name { flex: 1; min-width: 0; font-size: .82rem; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alert-sku  { font-size: .7rem; color: var(--muted); font-family: 'Courier New', monospace; }
+.alert-qty  { font-size: .82rem; font-weight: 900; }
+.qty-out    { color: var(--red); }
+.qty-low    { color: var(--yellow); }
+.no-alerts  { text-align: center; padding: 20px; color: var(--green); font-size: .85rem; font-weight: 700; }
+
+/* ── Return reason bars ── */
+.reason-row { display: flex; flex-direction: column; gap: 7px; }
+.reason-item { display: flex; flex-direction: column; gap: 3px; }
+.reason-header { display: flex; justify-content: space-between; align-items: center; }
+.reason-label  { font-size: .78rem; font-weight: 600; color: var(--text); }
+.reason-count  { font-size: .78rem; font-weight: 800; color: var(--purple); }
+.reason-track  { height: 5px; background: var(--border); border-radius: 3px; }
+.reason-fill   { height: 100%; border-radius: 3px; background: var(--purple); }
+
+/* ── Recent dispatches table ── */
+.mini-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+.mini-table th {
+  padding: 6px 10px; text-align: left; font-size: .65rem; letter-spacing: .08em;
+  color: var(--muted); text-transform: uppercase; border-bottom: 1px solid var(--border);
+}
+.mini-table td { padding: 8px 10px; border-bottom: 1px solid #1a1a24; vertical-align: middle; }
+.mini-table tr:last-child td { border-bottom: none; }
+.mini-table tr:hover td { background: var(--surface2); }
+.mono { font-family: 'Courier New', monospace; font-size: .76rem; }
+.awb-col  { color: var(--teal); }
+.ord-col  { color: #c8c8f0; }
+.prod-col { font-weight: 700; }
+.ts-col   { color: var(--muted); white-space: nowrap; }
+
+/* ── Quick actions ── */
+.qa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.qa-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; padding: 16px 10px; background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; text-decoration: none; color: var(--text); text-align: center;
+  transition: border-color .15s, background .15s;
+}
+.qa-btn:hover { border-color: var(--accent); background: #0d0d1a; text-decoration: none; }
+.qa-icon  { font-size: 1.6rem; line-height: 1; }
+.qa-label { font-size: .75rem; font-weight: 700; color: var(--muted); }
+
+/* ── Mismatch badge ── */
+.mismatch-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: #3d1000; border: 1px solid #ff980066;
+  color: var(--orange); font-size: .72rem; font-weight: 700;
+  padding: 3px 10px; border-radius: 20px;
+}
+
+/* ── Empty state ── */
+.empty-state { text-align: center; padding: 30px 20px; color: var(--muted); font-size: .85rem; }
+
+/* ── Auto-refresh badge ── */
+.refresh-badge {
+  font-size: .68rem; color: var(--muted2); display: flex; align-items: center; gap: 4px;
+}
+.refresh-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+  animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+</style>
+</head>
+<body>
+
+<!-- ── Top bar ── -->
+<div class="topbar">
+  <span class="topbar-brand">⚡ Pacific ERP</span>
+  <span class="topbar-date">{% now "l, d F Y" %}</span>
+  <div class="spacer"></div>
+  <div class="nav-pills">
+    <a href="/dashboard/" class="active">Dashboard</a>
+    <a href="/">Dispatch</a>
+    <a href="/inventory/">Inventory</a>
+    <a href="/products/">Products</a>
+    <a href="/workers/">Workers</a>
+    <a href="/locations/">Locations</a>
+    <a href="/returns/">Returns</a>
+    <a href="/records/">Records</a>
+    <a href="/admin/">Admin</a>
+  </div>
+  <div class="refresh-badge">
+    <span class="refresh-dot"></span>
+    <span id="last-refresh">Live</span>
+  </div>
+</div>
+
+<div class="page">
+
+  <!-- ── Quick actions ── -->
+  <div class="section-title">Quick Actions</div>
+  <div class="qa-grid">
+    <a href="/" class="qa-btn">
+      <span class="qa-icon">📦</span><span class="qa-label">Dispatch Scanner</span>
+    </a>
+    <a href="/returns/" class="qa-btn">
+      <span class="qa-icon">↩️</span><span class="qa-label">Returns Scanner</span>
+    </a>
+    <a href="/inventory/stock-in/" class="qa-btn">
+      <span class="qa-icon">📥</span><span class="qa-label">Stock In</span>
+    </a>
+    <a href="/inventory/adjust/" class="qa-btn">
+      <span class="qa-icon">⚖️</span><span class="qa-label">Adjust Stock</span>
+    </a>
+    <a href="/records/" class="qa-btn">
+      <span class="qa-icon">📋</span><span class="qa-label">Dispatch Records</span>
+    </a>
+    <a href="/returns/records/" class="qa-btn">
+      <span class="qa-icon">🔁</span><span class="qa-label">Return Records</span>
+    </a>
+    <a href="/inventory/" class="qa-btn">
+      <span class="qa-icon">🏭</span><span class="qa-label">Inventory</span>
+    </a>
+    <a href="/barcodes/" class="qa-btn">
+      <span class="qa-icon">🏷️</span><span class="qa-label">Barcodes</span>
+    </a>
+    <a href="/products/" class="qa-btn">
+      <span class="qa-icon">📦</span><span class="qa-label">Products</span>
+    </a>
+    <a href="/products/add/" class="qa-btn">
+      <span class="qa-icon">➕</span><span class="qa-label">Add Product</span>
+    </a>
+  </div>
+
+  <!-- ── Dispatch KPIs ── -->
+  <div class="section-title">Dispatch — Today</div>
+  <div class="kpi-row">
+    <div class="kpi-card kpi-green">
+      <div class="kpi-label">Today</div>
+      <div class="kpi-value">{{ today_dispatches }}</div>
+      <div class="kpi-sub">
+        {% if dispatch_delta > 0 %}
+          <span class="delta-up">▲ {{ dispatch_delta }}</span> vs yesterday
+        {% elif dispatch_delta < 0 %}
+          <span class="delta-down">▼ {{ dispatch_delta|cut:"-" }}</span> vs yesterday
+        {% else %}
+          <span class="delta-flat">= same</span> as yesterday
+        {% endif %}
+      </div>
+    </div>
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-label">This Week</div>
+      <div class="kpi-value">{{ week_dispatches }}</div>
+      <div class="kpi-sub">last 7 days total</div>
+    </div>
+    <div class="kpi-card kpi-yellow">
+      <div class="kpi-label">Yesterday</div>
+      <div class="kpi-value">{{ yesterday_dispatches }}</div>
+      <div class="kpi-sub">dispatches</div>
+    </div>
+    <div class="kpi-card kpi-teal">
+      <div class="kpi-label">AWB Capture</div>
+      <div class="kpi-value">{{ awb_rate }}<span style="font-size:1.2rem;font-weight:600">%</span></div>
+      <div class="kpi-sub">of today's orders have AWB</div>
+    </div>
+    <div class="kpi-card kpi-purple">
+      <div class="kpi-label">Returns Today</div>
+      <div class="kpi-value">{{ today_return_count }}</div>
+      <div class="kpi-sub">
+        {% if mismatch_today > 0 %}
+          <span class="mismatch-pill">⚠ {{ mismatch_today }} mismatch{% if mismatch_today > 1 %}es{% endif %}</span>
+        {% else %}
+          {{ week_return_count }} this week
+        {% endif %}
+      </div>
+    </div>
+    <div class="kpi-card {% if out_of_stock %}kpi-red{% else %}kpi-green{% endif %}">
+      <div class="kpi-label">Out of Stock</div>
+      <div class="kpi-value">{{ out_of_stock|length }}</div>
+      <div class="kpi-sub">{{ low_stock|length }} more running low</div>
+    </div>
+  </div>
+
+  <!-- ── 7-day trend + Worker performance ── -->
+  <div class="section-title">Trends & Team</div>
+  <div class="grid-2">
+
+    <!-- 7-day bar chart -->
+    <div class="card">
+      <div class="card-title">
+        7-Day Dispatch Trend
+        <a href="/records/">View all →</a>
+      </div>
+      <div class="bar-chart">
+        {% for day in trend %}
+        <div class="bar-col {% if day.is_today %}today{% endif %}">
+          <div class="bar-count">{% if day.count %}{{ day.count }}{% endif %}</div>
+          <div class="bar-fill" style="height:{% if max_trend > 0 %}{% widthratio day.count max_trend 80 %}{% else %}0{% endif %}px"></div>
+          <div class="bar-label">{{ day.label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if not today_dispatches and not week_dispatches %}
+      <div class="empty-state">No dispatches in the last 7 days</div>
+      {% endif %}
+    </div>
+
+    <!-- Worker leaderboard -->
+    <div class="card">
+      <div class="card-title">
+        Worker Performance — Today
+        <a href="/records/">Full records →</a>
+      </div>
+      {% if workers_today %}
+      <div class="row-list">
+        {% for w in workers_today %}
+        <div class="row-item rank-{{ forloop.counter }}">
+          <div class="row-rank">{{ forloop.counter }}</div>
+          <div class="row-name">
+            <div class="row-main">
+              {% if w.worker_pk %}
+              <a href="/workers/{{ w.worker_pk }}/" style="color:inherit;text-decoration:none">
+                {{ w.worker_id }}{% if w.worker_name %} · {{ w.worker_name }}{% endif %}
+              </a>
+              {% else %}
+                {{ w.worker_id }}{% if w.worker_name %} · {{ w.worker_name }}{% endif %}
+              {% endif %}
+            </div>
+            <div class="row-bar" style="width:{% widthratio w.count max_worker_count 100 %}%"></div>
+          </div>
+          <div class="row-count">{{ w.count }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">No dispatches recorded today yet</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ── Stock alerts + Returns breakdown ── -->
+  <div class="section-title">Stock & Returns</div>
+  <div class="grid-2">
+
+    <!-- Stock alerts -->
+    <div class="card">
+      <div class="card-title">
+        Stock Alerts
+        <a href="/inventory/">Inventory →</a>
+      </div>
+      {% if out_of_stock %}
+        <div style="font-size:.68rem;font-weight:800;color:var(--red);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">🔴 Out of Stock — {{ out_of_stock|length }}</div>
+        {% for p in out_of_stock %}
+        <div class="alert-item alert-out">
+          <span class="alert-dot dot-out"></span>
+          <div style="flex:1;min-width:0">
+            <div class="alert-name">{{ p.product__product_name }}</div>
+            <div class="alert-sku">{{ p.product__sku_code }} · {{ p.product__brand }}</div>
+          </div>
+          <div class="alert-qty qty-out">{{ p.total_qty }}</div>
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      {% if low_stock %}
+        <div style="font-size:.68rem;font-weight:800;color:var(--yellow);letter-spacing:.1em;text-transform:uppercase;margin:{% if out_of_stock %}10px{% else %}0{% endif %} 0 6px">🟡 Low Stock — {{ low_stock|length }}</div>
+        {% for p in low_stock %}
+        <div class="alert-item alert-low">
+          <span class="alert-dot dot-low"></span>
+          <div style="flex:1;min-width:0">
+            <div class="alert-name">{{ p.product__product_name }}</div>
+            <div class="alert-sku">{{ p.product__sku_code }} · reorder @ {{ p.product__reorder_level }}</div>
+          </div>
+          <div class="alert-qty qty-low">{{ p.total_qty }}</div>
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      {% if not out_of_stock and not low_stock %}
+      <div class="no-alerts">✅ All products are well-stocked</div>
+      {% endif %}
+    </div>
+
+    <!-- Returns breakdown -->
+    <div class="card">
+      <div class="card-title">
+        Returns This Week
+        <a href="/returns/records/">View all →</a>
+      </div>
+
+      <!-- KPI mini row -->
+      <div style="display:flex;gap:10px;margin-bottom:14px">
+        <div style="flex:1;background:var(--surface2);border-radius:10px;padding:10px 12px">
+          <div style="font-size:.65rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.08em">Week total</div>
+          <div style="font-size:1.6rem;font-weight:900;color:var(--purple)">{{ week_return_count }}</div>
+        </div>
+        <div style="flex:1;background:var(--surface2);border-radius:10px;padding:10px 12px">
+          <div style="font-size:.65rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.08em">Mismatches</div>
+          <div style="font-size:1.6rem;font-weight:900;color:{% if mismatch_week %}var(--orange){% else %}var(--green){% endif %}">{{ mismatch_week }}</div>
+        </div>
+      </div>
+
+      {% if top_reasons %}
+      <div class="reason-row">
+        {% for r in top_reasons %}
+        <div class="reason-item">
+          <div class="reason-header">
+            <span class="reason-label">{{ r.label }}</span>
+            <span class="reason-count">{{ r.count }}</span>
+          </div>
+          <div class="reason-track">
+            <div class="reason-fill" style="width:{% widthratio r.count max_reason_count 100 %}%"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">No returns recorded this week</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ── Recent dispatches ── -->
+  <div class="section-title">Recent Dispatches</div>
+  <div class="card" style="padding:0;overflow:hidden">
+    {% if recent %}
+    <table class="mini-table">
+      <thead>
+        <tr>
+          <th>AWB / Tracking</th>
+          <th>Order ID</th>
+          <th>Product</th>
+          <th>Worker</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in recent %}
+        <tr>
+          <td class="mono awb-col">{{ rec.awb_number|default:"—" }}</td>
+          <td class="mono ord-col">{{ rec.order_id|default:"—" }}</td>
+          <td class="prod-col">
+            {% if rec.product %}
+              {{ rec.product.product_name }}<br>
+              <span style="font-family:'Courier New',monospace;font-size:.72rem;color:var(--yellow)">{{ rec.product.sku_code }}</span>
+            {% else %}
+              <span style="color:var(--muted);font-size:.78rem">not scanned</span>
+            {% endif %}
+          </td>
+          <td>
+            <span style="font-weight:700">{{ rec.worker_id }}</span>
+            {% if rec.worker_name %}<br><span style="color:var(--muted);font-size:.72rem">{{ rec.worker_name }}</span>{% endif %}
+          </td>
+          <td class="ts-col">{{ rec.scanned_at|date:"d M" }}<br>{{ rec.scanned_at|date:"H:i" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div style="padding:10px 14px;text-align:right;border-top:1px solid var(--border)">
+      <a href="/records/" style="font-size:.8rem">View all dispatch records →</a>
+    </div>
+    {% else %}
+    <div class="empty-state">No dispatches yet today</div>
+    {% endif %}
+  </div>
+
+</div><!-- /page -->
+
+<script>
+// Show last-refresh timestamp
+function updateRefresh() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('last-refresh').textContent = 'Updated ' + h + ':' + m + ':' + s;
+}
+updateRefresh();
+
+// Auto-refresh every 60 seconds
+setTimeout(() => location.reload(), 60000);
+</script>
+</body>
+</html>

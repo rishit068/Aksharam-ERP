@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory — Pacific Retail</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+  a { color: #4a9eff; text-decoration: none; }
+
+  .topbar {
+    background: #16161f; border-bottom: 1px solid #2a2a3a;
+    padding: 14px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .topbar h1 { font-size: 1.15rem; font-weight: 800; color: #4a9eff; }
+  .spacer { flex: 1; }
+  .nav a {
+    padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+    border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+  }
+  .nav a:hover { border-color: #4a9eff; color: #e8e8f0; }
+  .nav a.active { border-color: #4a9eff; color: #4a9eff; }
+
+  /* KPI cards */
+  .kpi-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    padding: 18px 24px;
+  }
+  @media(max-width:700px) { .kpi-row { grid-template-columns: repeat(2,1fr); } }
+  .kpi {
+    background: #16161f; border: 1px solid #2a2a3a; border-radius: 12px;
+    padding: 16px 18px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .kpi-value { font-size: 2.2rem; font-weight: 900; line-height: 1; }
+  .kpi-label { font-size: .78rem; color: #6b6b80; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .kpi.green { border-color: #00d26a; }
+  .kpi.green .kpi-value { color: #00d26a; }
+  .kpi.red   { border-color: #ff4545; }
+  .kpi.red   .kpi-value { color: #ff4545; }
+  .kpi.yellow { border-color: #ffd166; }
+  .kpi.yellow .kpi-value { color: #ffd166; }
+
+  /* Filters */
+  .filters {
+    padding: 0 24px 16px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  }
+  .filters input, .filters select {
+    padding: 9px 13px; background: #16161f; border: 1px solid #2a2a3a;
+    border-radius: 8px; color: #e8e8f0; font-size: .88rem; outline: none;
+  }
+  .filters input:focus, .filters select:focus { border-color: #4a9eff; }
+  .filters input[name=q] { min-width: 180px; flex: 1; }
+  .filter-btn {
+    padding: 9px 16px; background: #4a9eff; color: #000; border: none;
+    border-radius: 8px; font-weight: 700; font-size: .88rem; cursor: pointer;
+  }
+  .clear-link { color: #6b6b80; font-size: .83rem; }
+
+  /* Action buttons */
+  .actions { padding: 0 24px 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .act-btn {
+    padding: 10px 18px; border-radius: 8px; font-weight: 700; font-size: .88rem;
+    text-decoration: none; display: inline-block; border: none; cursor: pointer;
+  }
+  .act-primary { background: #00d26a; color: #000; }
+  .act-primary:hover { background: #00e876; }
+  .act-secondary { background: #16161f; color: #4a9eff; border: 1px solid #4a9eff; }
+  .act-secondary:hover { background: #1a1a2e; }
+  .act-neutral { background: #16161f; color: #e8e8f0; border: 1px solid #2a2a3a; }
+  .act-neutral:hover { border-color: #4a9eff; color: #4a9eff; }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; padding: 0 24px 80px; }
+  table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  thead th {
+    background: #16161f; border-bottom: 2px solid #2a2a3a; padding: 11px 13px;
+    text-align: left; font-size: .73rem; letter-spacing: .08em; color: #6b6b80;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid #1a1a24; transition: background .1s; }
+  tbody tr:hover { background: #16161f; }
+  tbody td { padding: 11px 13px; vertical-align: middle; }
+
+  .sku  { font-family: 'Courier New', monospace; font-size: .82rem; color: #ffd166; }
+  .brand-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: .73rem;
+    font-weight: 700; background: #1a1a2e; color: #a0a0c0; border: 1px solid #2a2a3a;
+  }
+  .qty-cell { font-size: 1.1rem; font-weight: 800; }
+  .qty-ok   { color: #00d26a; }
+  .qty-low  { color: #ffd166; }
+  .qty-out  { color: #ff4545; }
+
+  .status-pill {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: .73rem; font-weight: 700; letter-spacing: .05em;
+  }
+  .pill-ok  { background: #003d1e; color: #00d26a; }
+  .pill-low { background: #332200; color: #ffd166; }
+  .pill-out { background: #3d0000; color: #ff4545; }
+
+  .loc-breakdown { display: flex; flex-wrap: wrap; gap: 5px; }
+  .loc-chip {
+    padding: 2px 8px; border-radius: 6px; font-size: .75rem;
+    border: 1px solid #2a2a3a; background: #1a1a24; color: #a0a0c0;
+    white-space: nowrap;
+  }
+  .loc-chip.low { border-color: #ffd166; color: #ffd166; background: #1f1a00; }
+  .loc-chip.out { border-color: #ff4545; color: #ff4545; background: #1f0000; }
+
+  .empty { text-align: center; padding: 60px; color: #6b6b80; font-size: 1.05rem; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📦 Inventory Manager</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/">Scanner</a>
+    <a href="/inventory/" class="active">Dashboard</a>
+    <a href="/inventory/stock-in/">Stock In</a>
+    <a href="/inventory/adjust/">Adjust</a>
+    <a href="/inventory/movements/">Movements</a>
+    <a href="/products/">Products</a>
+    <a href="/locations/">Locations</a>
+    <a href="/records/">Dispatch</a>
+    <a href="/admin/">Admin</a>
+  </div>
+</div>
+
+<!-- KPI row -->
+<div class="kpi-row">
+  <div class="kpi">
+    <div class="kpi-value">{{ total_skus }}</div>
+    <div class="kpi-label">Active SKUs</div>
+  </div>
+  <div class="kpi green">
+    <div class="kpi-value">{{ total_units }}</div>
+    <div class="kpi-label">Total Units</div>
+  </div>
+  <div class="kpi yellow">
+    <div class="kpi-value">{{ low_count }}</div>
+    <div class="kpi-label">Low Stock</div>
+  </div>
+  <div class="kpi red">
+    <div class="kpi-value">{{ out_count }}</div>
+    <div class="kpi-label">Out of Stock</div>
+  </div>
+</div>
+
+<!-- Filters -->
+<form method="get" class="filters">
+  <input name="q" type="text" placeholder="Search SKU or product name…" value="{{ q }}" autocomplete="off">
+  <select name="brand">
+    <option value="">All brands</option>
+    {% for val, label in brands %}
+    <option value="{{ val }}" {% if selected_brand == val %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <select name="location">
+    <option value="">All locations</option>
+    {% for loc in locations %}
+    <option value="{{ loc.id }}" {% if selected_location == loc.id|stringformat:"s" %}selected{% endif %}>{{ loc.name }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="filter-btn">Filter</button>
+  <a href="/inventory/" class="clear-link">Clear</a>
+</form>
+
+<!-- Actions -->
+<div class="actions">
+  <a href="/inventory/stock-in/" class="act-btn act-primary">+ Stock In</a>
+  <a href="/inventory/adjust/"   class="act-btn act-secondary">⚖ Adjust Stock</a>
+  <a href="/inventory/movements/" class="act-btn act-neutral">📋 Movement Log</a>
+</div>
+
+<!-- Table -->
+<div class="table-wrap">
+{% if rows %}
+<table>
+  <thead>
+    <tr>
+      <th>Product</th>
+      <th>SKU</th>
+      <th>Brand</th>
+      <th>Reorder At</th>
+      {% for loc_name in all_location_names %}<th>{{ loc_name }}</th>{% endfor %}
+      <th>Total</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <td style="font-weight:600">{{ row.product.product_name }}</td>
+      <td class="sku">{{ row.product.sku_code }}</td>
+      <td><span class="brand-badge">{{ row.product.brand }}</span></td>
+      <td style="color:#6b6b80">{{ row.product.reorder_level }}</td>
+      {% for loc_name in all_location_names %}
+        {% with qty=row.loc_stocks|default_if_none:0 %}
+        <td class="qty-cell {% if row.loc_stocks|length == 0 %}qty-out{% endif %}">
+          {% with loc_qty=row.loc_stocks %}
+            {% if loc_name in loc_qty %}
+              <span class="{% if loc_qty|length and loc_qty|dictsort:loc_name %}qty-ok{% else %}qty-out{% endif %}">
+                {{ loc_qty|default_if_none:0 }}
+              </span>
+            {% else %}—{% endif %}
+          {% endwith %}
+        </td>
+        {% endwith %}
+      {% endfor %}
+      <td class="qty-cell {% if row.is_out %}qty-out{% elif row.is_low %}qty-low{% else %}qty-ok{% endif %}">
+        {{ row.total_qty }}
+      </td>
+      <td>
+        {% if row.is_out %}
+          <span class="status-pill pill-out">OUT</span>
+        {% elif row.is_low %}
+          <span class="status-pill pill-low">LOW</span>
+        {% else %}
+          <span class="status-pill pill-ok">OK</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+  <div class="empty">
+    No products found.
+    {% if not rows %}
+      <br><a href="/admin/dispatch/product/add/">Add products in Admin →</a>
+    {% endif %}
+  </div>
+{% endif %}
+</div>
+
+</body>
+</html>

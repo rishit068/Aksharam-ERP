@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dispatch Records — Pacific Retail</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+  a { color: #4a9eff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .topbar {
+    background: #16161f; border-bottom: 1px solid #2a2a3a;
+    padding: 14px 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .topbar h1 { font-size: 1.2rem; font-weight: 800; color: #4a9eff; }
+  .topbar .spacer { flex: 1; }
+  .topbar .nav a {
+    padding: 8px 14px; background: #0a0a0f; border: 1px solid #2a2a3a;
+    border-radius: 8px; color: #6b6b80; font-size: .85rem;
+  }
+  .topbar .nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+
+  .hero {
+    background: #0d1f12; border-bottom: 2px solid #00d26a;
+    padding: 20px 24px; display: flex; align-items: center; gap: 16px;
+  }
+  .hero-count { font-size: 3rem; font-weight: 900; color: #00d26a; line-height: 1; }
+  .hero-label { color: #6b6b80; font-size: .95rem; }
+  .hero-label strong { color: #e8e8f0; display: block; font-size: 1.05rem; }
+
+  .filters {
+    padding: 16px 24px; background: #16161f; border-bottom: 1px solid #2a2a3a;
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;
+  }
+  .filters input, .filters select {
+    padding: 10px 14px; background: #0a0a0f; border: 1px solid #2a2a3a;
+    border-radius: 8px; color: #e8e8f0; font-size: .9rem; outline: none;
+  }
+  .filters input:focus, .filters select:focus { border-color: #4a9eff; }
+  .filters input[name=q] { min-width: 200px; flex: 1; }
+  .filter-btn {
+    padding: 10px 18px; background: #4a9eff; color: #000; border: none;
+    border-radius: 8px; font-weight: 700; font-size: .9rem; cursor: pointer;
+  }
+  .filter-btn:hover { background: #6ab4ff; }
+  .export-btn {
+    padding: 10px 18px; background: #16161f; color: #00d26a; border: 1px solid #00d26a;
+    border-radius: 8px; font-weight: 700; font-size: .9rem; cursor: pointer;
+    text-decoration: none; display: inline-block;
+  }
+  .export-btn:hover { background: #003d1e; text-decoration: none; }
+  .clear-link { color: #6b6b80; font-size: .85rem; align-self: center; }
+
+  .table-wrap { overflow-x: auto; padding: 0 24px 80px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: .9rem; }
+  thead th {
+    background: #16161f; border-bottom: 2px solid #2a2a3a; padding: 12px 14px;
+    text-align: left; font-size: .75rem; letter-spacing: .08em; color: #6b6b80;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  tbody tr { border-bottom: 1px solid #1a1a24; transition: background .1s; }
+  tbody tr:hover { background: #16161f; }
+  tbody td { padding: 12px 14px; vertical-align: middle; }
+  .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 20px;
+    font-size: .75rem; font-weight: 700; letter-spacing: .05em;
+  }
+  .badge-fk  { background: #fff0e0; color: #c45000; }
+  .badge-amz { background: #e0f0ff; color: #004080; }
+  .badge-brand { background: #1a1a2e; color: #a0a0c0; border: 1px solid #2a2a3a; }
+  .order-id { font-family: 'Courier New', monospace; font-size: .85rem; color: #c8c8f0; }
+  .awb-no   { font-family: 'Courier New', monospace; font-size: .82rem; color: #00d4a0; }
+  .sku-code  { font-family: 'Courier New', monospace; font-size: .82rem; color: #ffd166; }
+  .ts { color: #6b6b80; font-size: .8rem; white-space: nowrap; }
+  .no-awb { color: #3a3a50; font-size: .78rem; font-style: italic; }
+  .empty { text-align: center; padding: 60px 24px; color: #6b6b80; font-size: 1.1rem; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📦 Dispatch Records</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/dashboard/">Dashboard</a>&nbsp;
+    <a href="/">Scanner</a>&nbsp;
+    <a href="/barcodes/">Barcodes</a>&nbsp;
+    <a href="/admin/">Admin</a>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="hero-count">{{ today_count }}</div>
+  <div class="hero-label">
+    <strong>Orders dispatched today</strong>
+    {% now "d M Y" %}
+  </div>
+</div>
+
+<form method="get" class="filters">
+  <input name="q" type="text" placeholder="Search order ID, AWB, worker, SKU…"
+         value="{{ q }}" autocomplete="off">
+  <select name="brand">
+    <option value="">All brands</option>
+    {% for val, label in brands %}
+    <option value="{{ val }}" {% if brand == val %}selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <input name="date" type="date" value="{{ date_f }}" title="Filter by dispatch date">
+  <button type="submit" class="filter-btn">Filter</button>
+  <a href="/records/" class="clear-link">Clear</a>
+  <a href="/records/export/?q={{ q }}&brand={{ brand }}&date={{ date_f }}"
+     class="export-btn">Export .xlsx</a>
+</form>
+
+<div class="table-wrap">
+{% if records %}
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>AWB / Tracking</th>
+      <th>Order ID</th>
+      <th>Platform</th>
+      <th>Product</th>
+      <th>SKU</th>
+      <th>Brand</th>
+      <th>Worker</th>
+      <th>Scanned At</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for rec in records %}
+    <tr>
+      <td style="color:#3a3a50">{{ forloop.counter }}</td>
+      <td class="awb-no">{{ rec.awb_number }}</td>
+      <td class="order-id">
+        {% if rec.order_id %}{{ rec.order_id }}{% else %}<span class="no-awb">—</span>{% endif %}
+      </td>
+      <td>
+        {% if rec.order_id %}
+          {% if rec.order_id|slice:":2" == "OD" %}
+            <span class="badge badge-fk">Flipkart</span>
+          {% else %}
+            <span class="badge badge-amz">Amazon</span>
+          {% endif %}
+        {% else %}
+          <span style="color:#3a3a50;font-size:.78rem">—</span>
+        {% endif %}
+      </td>
+      <td style="font-weight:600">
+        {% if rec.product %}{{ rec.product.product_name }}{% else %}<span class="no-awb">not scanned</span>{% endif %}
+      </td>
+      <td class="sku-code">
+        {% if rec.product %}{{ rec.product.sku_code }}{% else %}<span class="no-awb">—</span>{% endif %}
+      </td>
+      <td>
+        {% if rec.brand %}<span class="badge badge-brand">{{ rec.brand }}</span>{% else %}<span class="no-awb">—</span>{% endif %}
+      </td>
+      <td>
+        <span style="font-weight:600;color:#e8e8f0">{{ rec.worker_id }}</span>
+        {% if rec.worker_name %}<br><span style="color:#6b6b80;font-size:.8rem">{{ rec.worker_name }}</span>{% endif %}
+      </td>
+      <td class="ts">{{ rec.scanned_at|date:"d M Y" }}<br>{{ rec.scanned_at|date:"H:i:s" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% if records|length == 500 %}
+  <p style="text-align:center;color:#6b6b80;padding:16px;font-size:.85rem">
+    Showing first 500 results — use filters to narrow down.
+  </p>
+{% endif %}
+{% else %}
+  <div class="empty">No records found. {% if q or brand or date_f %}<a href="/records/">Clear filters</a>{% endif %}</div>
+{% endif %}
+</div>
+
+</body>
+</html>

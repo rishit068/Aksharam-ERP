@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSV Import — Pacific Retail</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+a { color: #4a9eff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  background: #16161f; border-bottom: 1px solid #2a2a3a;
+  padding: 13px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 800; color: #00d4a0; }
+.spacer { flex: 1; }
+.nav a {
+  padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+}
+.nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+
+.page-wrap {
+  max-width: 900px; margin: 0 auto; padding: 24px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start;
+}
+@media (max-width: 740px) { .page-wrap { grid-template-columns: 1fr; } }
+
+.card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px;
+  padding: 24px; display: flex; flex-direction: column; gap: 16px;
+}
+.card h2 { font-size: .95rem; font-weight: 800; color: #00d4a0; }
+.card h3 { font-size: .85rem; font-weight: 800; color: #e8e8f0; }
+
+/* Drop zone */
+.drop-zone {
+  border: 2px dashed #2a2a5a; border-radius: 12px; padding: 36px 20px;
+  text-align: center; cursor: pointer; transition: all .2s;
+  background: #0a0a1a;
+}
+.drop-zone:hover, .drop-zone.drag-over { border-color: #00d4a0; background: #001a14; }
+.drop-zone .dz-icon { font-size: 2.2rem; margin-bottom: 8px; }
+.drop-zone p { font-size: .85rem; color: #6b6b80; }
+.drop-zone p strong { color: #4a9eff; }
+#file-name { margin-top: 8px; font-size: .8rem; color: #00d4a0; min-height: 18px; }
+
+.submit-btn {
+  padding: 13px; background: #00d4a0; color: #000; border: none;
+  border-radius: 12px; font-size: 1rem; font-weight: 800; cursor: pointer;
+  transition: opacity .15s;
+}
+.submit-btn:hover { opacity: .85; }
+.submit-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+.msg-ok  { padding: 12px 14px; background: #003d1e; border: 1px solid #00d26a;
+  border-radius: 10px; color: #00d26a; font-size: .88rem; }
+.msg-err { padding: 12px 14px; background: #3d0000; border: 1px solid #ff4545;
+  border-radius: 10px; color: #ff4545; font-size: .88rem; }
+
+/* Results */
+.result-stats { display: flex; gap: 12px; flex-wrap: wrap; }
+.r-stat {
+  flex: 1; min-width: 80px; background: #0a0a0f; border-radius: 10px;
+  padding: 12px; text-align: center;
+}
+.r-stat .r-num { font-size: 1.5rem; font-weight: 900; font-family: 'Courier New', monospace; }
+.r-stat .r-lbl { font-size: .7rem; font-weight: 700; color: #6b6b80;
+  text-transform: uppercase; letter-spacing: .07em; margin-top: 2px; }
+.r-created { color: #00d4a0; }
+.r-updated { color: #4a9eff; }
+.r-skipped { color: #ff4545; }
+
+.skipped-list {
+  background: #1a0000; border: 1px solid #ff454444; border-radius: 8px;
+  padding: 10px 14px; max-height: 180px; overflow-y: auto;
+}
+.skipped-list li { font-size: .78rem; color: #ff7070; padding: 3px 0; }
+
+/* Format reference */
+.format-box {
+  background: #0a0a0f; border: 1px solid #1a1a2e; border-radius: 10px;
+  padding: 14px 16px;
+}
+.format-box h4 { font-size: .78rem; font-weight: 700; color: #6b6b80;
+  text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+
+table.fmt { width: 100%; border-collapse: collapse; font-size: .78rem; }
+table.fmt th {
+  background: #16161f; padding: 7px 10px; text-align: left; color: #6b6b80;
+  font-size: .68rem; text-transform: uppercase; letter-spacing: .07em;
+}
+table.fmt td { padding: 6px 10px; border-bottom: 1px solid #1a1a24; }
+table.fmt tr:last-child td { border-bottom: none; }
+.req { color: #ff7070; font-size: .65rem; }
+.opt { color: #6b6b80; font-size: .65rem; }
+
+.sample-csv {
+  background: #000; border: 1px solid #1a1a2e; border-radius: 8px;
+  padding: 12px 14px; font-family: 'Courier New', monospace; font-size: .75rem;
+  color: #a0ffa0; white-space: pre; overflow-x: auto; margin-top: 8px;
+  line-height: 1.7;
+}
+
+.copy-btn {
+  padding: 5px 14px; background: transparent; border: 1px solid #2a2a3a;
+  border-radius: 7px; color: #4a9eff; font-size: .75rem; font-weight: 700;
+  cursor: pointer; transition: border-color .15s; margin-top: 6px;
+}
+.copy-btn:hover { border-color: #4a9eff; }
+
+.brand-list { list-style: none; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.brand-list li {
+  padding: 2px 10px; border-radius: 20px; font-size: .72rem; font-weight: 700;
+}
+.b-Homixo   { background: #1a001a; color: #c084fc; border: 1px solid #c084fc44; }
+.b-PCHomes  { background: #001a2e; color: #4a9eff; border: 1px solid #4a9eff44; }
+.b-Terrivo  { background: #1a1000; color: #ffd166; border: 1px solid #ffd16644; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>⬆ CSV Import</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/products/">← Products</a>
+    <a href="/products/add/">+ Add Single</a>
+    <a href="/dashboard/">Dashboard</a>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+  <!-- Upload card -->
+  <div class="card">
+    <h2>⬆ Upload CSV</h2>
+
+    {% if error %}<div class="msg-err">{{ error }}</div>{% endif %}
+
+    {% if results %}
+    <div class="msg-ok">
+      Import complete.
+    </div>
+    <div class="result-stats">
+      <div class="r-stat"><div class="r-num r-created">{{ results.created }}</div><div class="r-lbl">Created</div></div>
+      <div class="r-stat"><div class="r-num r-updated">{{ results.updated }}</div><div class="r-lbl">Updated</div></div>
+      <div class="r-stat"><div class="r-num r-skipped">{{ results.skipped|length }}</div><div class="r-lbl">Skipped</div></div>
+    </div>
+    {% if results.skipped %}
+    <div>
+      <p style="font-size:.78rem;color:#ff7070;margin-bottom:6px;font-weight:700">Skipped rows:</p>
+      <div class="skipped-list">
+        <ul>{% for s in results.skipped %}<li>{{ s }}</li>{% endfor %}</ul>
+      </div>
+    </div>
+    {% endif %}
+    <a href="/products/" style="display:block;text-align:center;padding:12px;background:#001a14;border:1px solid #00d4a044;border-radius:10px;color:#00d4a0;font-weight:700;font-size:.88rem">
+      View Products →
+    </a>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" id="import-form">
+      {% csrf_token %}
+      <div class="drop-zone" id="drop-zone" onclick="document.getElementById('csv-input').click()">
+        <div class="dz-icon">📄</div>
+        <p><strong>Click to choose</strong> or drag & drop your CSV file</p>
+        <p style="margin-top:4px;font-size:.75rem">Only .csv files accepted</p>
+        <div id="file-name"></div>
+      </div>
+      <input type="file" name="csv_file" id="csv-input" accept=".csv" style="display:none"
+             onchange="onFileChosen(this)">
+
+      <button type="submit" class="submit-btn" id="upload-btn" disabled>Upload & Import →</button>
+    </form>
+  </div>
+
+  <!-- Format reference -->
+  <div class="card">
+    <h3>📋 CSV Format</h3>
+
+    <div class="format-box">
+      <h4>Columns</h4>
+      <table class="fmt">
+        <thead>
+          <tr><th>Column</th><th>Required?</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>sku_code</code></td>
+            <td><span class="req">Required</span></td>
+            <td style="color:#a0a0c0">Unique identifier. Auto-uppercased.</td>
+          </tr>
+          <tr>
+            <td><code>product_name</code></td>
+            <td><span class="req">Required</span></td>
+            <td style="color:#a0a0c0">Full product display name.</td>
+          </tr>
+          <tr>
+            <td><code>brand</code></td>
+            <td><span class="req">Required</span></td>
+            <td style="color:#a0a0c0">Must match exactly (see below).</td>
+          </tr>
+          <tr>
+            <td><code>reorder_level</code></td>
+            <td><span class="opt">Optional</span></td>
+            <td style="color:#a0a0c0">Integer. Defaults to 0 if blank.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div>
+      <p style="font-size:.78rem;color:#6b6b80;margin-bottom:6px;font-weight:700">Valid brands (exact spelling):</p>
+      <ul class="brand-list">
+        {% for val, lbl in brands %}
+        <li class="b-{{ val|cut:' ' }}">{{ val }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div>
+      <p style="font-size:.78rem;color:#6b6b80;margin-bottom:4px;font-weight:700">Behaviour:</p>
+      <ul style="font-size:.78rem;color:#6b6b80;line-height:1.9;padding-left:1.2em">
+        <li>If SKU already exists → row is <strong style="color:#4a9eff">updated</strong> (name, brand, reorder level).</li>
+        <li>If SKU is new → row is <strong style="color:#00d4a0">created</strong>.</li>
+        <li>Barcode is always auto-set to <code style="color:#ffd166">PRD-{SKU}</code>.</li>
+        <li>Imported products are set to <strong style="color:#00d4a0">Active</strong>.</li>
+      </ul>
+    </div>
+
+    <div>
+      <p style="font-size:.78rem;color:#6b6b80;margin-bottom:4px;font-weight:700">Sample CSV:</p>
+      <pre class="sample-csv" id="sample-csv">{{ sample }}</pre>
+      <button class="copy-btn" onclick="copySample()">Copy sample</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const dropZone   = document.getElementById('drop-zone');
+const csvInput   = document.getElementById('csv-input');
+const uploadBtn  = document.getElementById('upload-btn');
+const fileNameEl = document.getElementById('file-name');
+
+function onFileChosen(input) {
+  if (input.files.length) {
+    fileNameEl.textContent = '✓ ' + input.files[0].name;
+    uploadBtn.disabled = false;
+  } else {
+    fileNameEl.textContent = '';
+    uploadBtn.disabled = true;
+  }
+}
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.name.endsWith('.csv')) {
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    csvInput.files = dt.files;
+    onFileChosen(csvInput);
+  }
+});
+
+function copySample() {
+  const text = document.getElementById('sample-csv').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = 'Copy sample', 2000);
+  });
+}
+</script>
+</body>
+</html>

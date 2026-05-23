@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Locations — Pacific Retail</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+a { color: #4a9eff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  background: #16161f; border-bottom: 1px solid #2a2a3a;
+  padding: 13px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 800; color: #00d4a0; }
+.spacer { flex: 1; }
+.nav a {
+  padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+}
+.nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+.nav a.nav-primary { background: #00d4a0; color: #000; border-color: #00d4a0; font-weight: 700; }
+.nav a.nav-primary:hover { opacity: .85; }
+
+.page-wrap { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+.stats-strip { display: flex; gap: 14px; margin-bottom: 22px; flex-wrap: wrap; }
+.stat-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 12px;
+  padding: 14px 20px; min-width: 130px;
+}
+.s-label { font-size: .68rem; font-weight: 700; color: #6b6b80;
+  text-transform: uppercase; letter-spacing: .09em; }
+.s-val { font-size: 1.6rem; font-weight: 900; color: #00d4a0;
+  font-family: 'Courier New', monospace; margin-top: 2px; }
+.s-val.muted { color: #6b6b80; }
+
+.status-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+.tab {
+  padding: 7px 16px; border-radius: 8px; font-size: .83rem; font-weight: 700;
+  border: 1px solid #2a2a3a; color: #6b6b80; text-decoration: none; transition: all .15s;
+}
+.tab:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+.tab.active { background: #00d4a0; color: #000; border-color: #00d4a0; }
+
+.filter-bar {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 14px;
+  padding: 14px 18px; display: flex; gap: 10px; flex-wrap: wrap;
+  align-items: flex-end; margin-bottom: 18px;
+}
+.f-group { display: flex; flex-direction: column; gap: 4px; }
+.f-group label { font-size: .68rem; font-weight: 700; color: #6b6b80;
+  text-transform: uppercase; letter-spacing: .08em; }
+.filter-bar input {
+  padding: 8px 12px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #e8e8f0; font-size: .88rem; outline: none;
+  transition: border-color .2s; min-width: 220px;
+}
+.filter-bar input:focus { border-color: #00d4a0; }
+.filter-btn {
+  padding: 8px 18px; background: #00d4a0; color: #000; border: none;
+  border-radius: 8px; font-size: .88rem; font-weight: 800; cursor: pointer;
+  align-self: flex-end;
+}
+.filter-btn:hover { opacity: .85; }
+.clear-btn {
+  padding: 8px 14px; background: transparent; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; cursor: pointer;
+  align-self: flex-end; text-decoration: none; transition: border-color .15s;
+}
+.clear-btn:hover { border-color: #ff4545; color: #ff4545; text-decoration: none; }
+
+/* Location cards grid */
+.loc-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;
+}
+.loc-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 14px;
+  padding: 20px; display: flex; flex-direction: column; gap: 14px;
+  transition: border-color .15s;
+}
+.loc-card:hover { border-color: #3a3a5a; }
+.loc-card.inactive { opacity: .45; }
+
+.lc-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.lc-icon {
+  width: 40px; height: 40px; border-radius: 10px; background: #0a1a2e;
+  border: 1px solid #1a3a5e; display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem; flex-shrink: 0;
+}
+.lc-title { flex: 1; min-width: 0; }
+.lc-name { font-size: 1rem; font-weight: 700; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
+.lc-desc { font-size: .78rem; color: #6b6b80; margin-top: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.status-badge {
+  display: inline-block; padding: 2px 9px; border-radius: 20px;
+  font-size: .68rem; font-weight: 700; white-space: nowrap; flex-shrink: 0;
+}
+.status-on  { background: #001a14; color: #00d4a0; border: 1px solid #00d4a044; }
+.status-off { background: #1a1a1a; color: #6b6b80; border: 1px solid #2a2a3a; }
+
+.lc-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.lc-stat { background: #0a0a0f; border-radius: 8px; padding: 8px 6px; text-align: center; }
+.ls-num { font-size: 1.1rem; font-weight: 900; font-family: 'Courier New', monospace; }
+.ls-lbl { font-size: .6rem; color: #6b6b80; text-transform: uppercase;
+  letter-spacing: .06em; margin-top: 1px; }
+.num-units   { color: #00d4a0; }
+.num-skus    { color: #4a9eff; }
+.num-xfers   { color: #c084fc; }
+
+.lc-alerts { display: flex; gap: 6px; flex-wrap: wrap; }
+.alert-pill {
+  display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: .7rem; font-weight: 700;
+}
+.alert-out  { background: #1a0000; color: #ff4545; border: 1px solid #ff454444; }
+.alert-low  { background: #1a1000; color: #ffd166; border: 1px solid #ffd16644; }
+.alert-ok   { background: #001a14; color: #00d4a0; border: 1px solid #00d4a044; font-size: .68rem; }
+
+.lc-actions { display: flex; gap: 6px; }
+.detail-btn {
+  flex: 1; padding: 7px; background: #0a1a2e; border: 1px solid #1a3a5e;
+  border-radius: 8px; color: #4a9eff; font-size: .78rem; font-weight: 700;
+  text-align: center; text-decoration: none; transition: border-color .15s;
+}
+.detail-btn:hover { border-color: #4a9eff; text-decoration: none; }
+.edit-btn-sm {
+  padding: 7px 10px; background: transparent; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .78rem; font-weight: 700;
+  text-decoration: none; transition: border-color .15s;
+}
+.edit-btn-sm:hover { border-color: #e8e8f0; color: #e8e8f0; text-decoration: none; }
+.toggle-btn-sm {
+  padding: 7px 10px; background: transparent; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .78rem; font-weight: 700;
+  cursor: pointer; transition: all .15s;
+}
+.toggle-btn-sm.deactivate:hover { border-color: #ff4545; color: #ff4545; }
+.toggle-btn-sm.activate:hover   { border-color: #00d4a0; color: #00d4a0; }
+
+.empty { text-align: center; padding: 64px; color: #6b6b80; }
+
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  padding: 12px 20px; border-radius: 10px; font-size: .88rem; font-weight: 700;
+  opacity: 0; transform: translateY(8px); transition: all .25s; pointer-events: none; z-index: 999;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast-ok  { background: #003d1e; border: 1px solid #00d26a; color: #00d26a; }
+.toast-err { background: #3d0000; border: 1px solid #ff4545; color: #ff4545; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>🏭 Locations</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/locations/add/" class="nav-primary">+ Add Location</a>
+    <a href="/inventory/">Inventory</a>
+    <a href="/dashboard/">Dashboard</a>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+  <div class="stats-strip">
+    <div class="stat-card">
+      <div class="s-label">Active</div>
+      <div class="s-val">{{ active_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Inactive</div>
+      <div class="s-val muted">{{ inactive_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Showing</div>
+      <div class="s-val">{{ rows|length }}</div>
+    </div>
+  </div>
+
+  <div class="status-tabs">
+    <a href="?status=active{% if q %}&q={{ q }}{% endif %}"
+       class="tab {% if sel_status == 'active' %}active{% endif %}">Active ({{ active_count }})</a>
+    <a href="?status=inactive{% if q %}&q={{ q }}{% endif %}"
+       class="tab {% if sel_status == 'inactive' %}active{% endif %}">Inactive ({{ inactive_count }})</a>
+    <a href="?status=all{% if q %}&q={{ q }}{% endif %}"
+       class="tab {% if sel_status == 'all' %}active{% endif %}">All</a>
+  </div>
+
+  <form method="get" class="filter-bar">
+    <input type="hidden" name="status" value="{{ sel_status }}">
+    <div class="f-group">
+      <label>Search</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="Location name or description…">
+    </div>
+    <button type="submit" class="filter-btn">Search</button>
+    {% if q %}<a href="?status={{ sel_status }}" class="clear-btn">✕ Clear</a>{% endif %}
+  </form>
+
+  {% if rows %}
+  <div class="loc-grid">
+    {% for row in rows %}
+    <div class="loc-card{% if not row.location.is_active %} inactive{% endif %}"
+         id="card-{{ row.location.id }}">
+
+      <div class="lc-header">
+        <div class="lc-icon">🏭</div>
+        <div class="lc-title">
+          {% if row.location.rack %}
+          <div class="lc-name">{{ row.location.rack }}</div>
+          <div class="lc-desc">
+            {% if row.location.city %}{{ row.location.city }}{% endif %}
+            {% if row.location.city and row.location.location_name %} › {% endif %}
+            {% if row.location.location_name %}{{ row.location.location_name }}{% endif %}
+          </div>
+          {% else %}
+          <div class="lc-name">{{ row.location.name }}</div>
+          {% if row.location.description %}<div class="lc-desc">{{ row.location.description }}</div>{% endif %}
+          {% endif %}
+        </div>
+        <span class="status-badge {% if row.location.is_active %}status-on{% else %}status-off{% endif %}"
+              id="badge-{{ row.location.id }}">
+          {% if row.location.is_active %}Active{% else %}Inactive{% endif %}
+        </span>
+      </div>
+
+      <div class="lc-stats">
+        <div class="lc-stat">
+          <div class="ls-num num-units">{{ row.total_units }}</div>
+          <div class="ls-lbl">Units</div>
+        </div>
+        <div class="lc-stat">
+          <div class="ls-num num-skus">{{ row.total_skus }}</div>
+          <div class="ls-lbl">SKUs</div>
+        </div>
+        <div class="lc-stat">
+          <div class="ls-num num-xfers">{{ row.week_transfers }}</div>
+          <div class="ls-lbl">Transfers 7d</div>
+        </div>
+      </div>
+
+      <div class="lc-alerts">
+        {% if row.out_skus > 0 %}
+        <span class="alert-pill alert-out">{{ row.out_skus }} out of stock</span>
+        {% endif %}
+        {% if row.low_skus > 0 %}
+        <span class="alert-pill alert-low">{{ row.low_skus }} low stock</span>
+        {% endif %}
+        {% if row.out_skus == 0 and row.low_skus == 0 and row.total_skus > 0 %}
+        <span class="alert-pill alert-ok">✓ All stock OK</span>
+        {% endif %}
+        {% if row.total_skus == 0 %}
+        <span style="font-size:.75rem;color:#6b6b80">No stock records yet</span>
+        {% endif %}
+      </div>
+
+      <div class="lc-actions">
+        <a href="/locations/{{ row.location.id }}/" class="detail-btn">📊 Details</a>
+        <a href="/locations/{{ row.location.id }}/edit/" class="edit-btn-sm">Edit</a>
+        <button class="toggle-btn-sm {% if row.location.is_active %}deactivate{% else %}activate{% endif %}"
+                onclick="toggleLocation({{ row.location.id }}, this)">
+          {% if row.location.is_active %}Off{% else %}On{% endif %}
+        </button>
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <p style="font-size:2rem;margin-bottom:8px">🏭</p>
+    {% if q %}
+      No locations match "{{ q }}". <a href="?status={{ sel_status }}" style="color:#00d4a0">Clear →</a>
+    {% else %}
+      No locations yet. <a href="/locations/add/" style="color:#00d4a0">Add your first location →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function showToast(msg, ok) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (ok ? 'toast-ok' : 'toast-err');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+async function toggleLocation(id, btn) {
+  btn.disabled = true;
+  try {
+    const r = await fetch(`/locations/${id}/toggle/`, { method: 'POST',
+      headers: {'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json'} });
+    const d = await r.json();
+    if (!d.ok) { showToast('Error.', false); btn.disabled = false; return; }
+
+    const card  = document.getElementById(`card-${id}`);
+    const badge = document.getElementById(`badge-${id}`);
+    if (d.is_active) {
+      card.classList.remove('inactive');
+      badge.className   = 'status-badge status-on';
+      badge.textContent = 'Active';
+      btn.className     = 'toggle-btn-sm deactivate';
+      btn.textContent   = 'Off';
+      showToast('Location activated.', true);
+    } else {
+      card.classList.add('inactive');
+      badge.className   = 'status-badge status-off';
+      badge.textContent = 'Inactive';
+      btn.className     = 'toggle-btn-sm activate';
+      btn.textContent   = 'On';
+      showToast('Location deactivated.', true);
+    }
+    btn.disabled = false;
+  } catch(e) { showToast('Network error.', false); btn.disabled = false; }
+}
+</script>
+</body>
+</html>

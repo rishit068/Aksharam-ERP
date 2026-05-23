@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Transfer — Pacific Retail</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+a { color: #4a9eff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  background: #16161f; border-bottom: 1px solid #2a2a3a;
+  padding: 13px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 800; color: #00d4a0; }
+.spacer { flex: 1; }
+.nav a {
+  padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+}
+.nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+
+.body-wrap { max-width: 1100px; margin: 0 auto; padding: 24px; display: grid;
+  grid-template-columns: 380px 1fr; gap: 24px; }
+@media (max-width: 800px) { .body-wrap { grid-template-columns: 1fr; } }
+
+/* ── Form card ── */
+.form-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 16px;
+  padding: 22px; display: flex; flex-direction: column; gap: 14px;
+  align-self: start; position: sticky; top: 16px;
+}
+.form-card h2 { font-size: .95rem; font-weight: 800; color: #00d4a0; }
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: .72rem; font-weight: 700; color: #6b6b80;
+  letter-spacing: .08em; text-transform: uppercase; }
+.field select, .field input, .field textarea {
+  padding: 10px 12px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 10px; color: #e8e8f0; font-size: .9rem; outline: none;
+  transition: border-color .2s; width: 100%;
+}
+.field select:focus, .field input:focus, .field textarea:focus { border-color: #00d4a0; }
+.field select option { background: #16161f; }
+.field textarea { resize: vertical; min-height: 64px; }
+
+.arrow-row { display: flex; align-items: center; gap: 8px; }
+.arrow-row select { flex: 1; }
+.arrow-icon { font-size: 1.2rem; color: #00d4a0; flex-shrink: 0; }
+
+.submit-btn {
+  padding: 13px; background: #00d4a0; color: #000; border: none;
+  border-radius: 12px; font-size: 1rem; font-weight: 800; cursor: pointer;
+  transition: opacity .15s;
+}
+.submit-btn:hover { opacity: .85; }
+
+.msg-ok  { padding: 12px 14px; background: #003d1e; border: 1px solid #00d26a;
+  border-radius: 10px; color: #00d26a; font-size: .88rem; }
+.msg-err { padding: 12px 14px; background: #3d0000; border: 1px solid #ff4545;
+  border-radius: 10px; color: #ff4545; font-size: .88rem; }
+
+.scanner-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px; background: #0a0a1a; border: 1px solid #2a2a5a;
+  border-radius: 12px; color: #4a9eff; font-size: .88rem; font-weight: 700;
+  text-decoration: none; transition: border-color .15s;
+}
+.scanner-btn:hover { border-color: #4a9eff; text-decoration: none; }
+
+/* ── Stock preview ── */
+.stock-preview {
+  background: #0a0a1a; border: 1px solid #1a1a3a; border-radius: 10px;
+  padding: 10px 13px; font-size: .82rem; display: none;
+}
+.stock-preview .sp-row { display: flex; justify-content: space-between; align-items: center; }
+.sp-label { color: #6b6b80; }
+.sp-val   { font-weight: 700; font-family: 'Courier New', monospace; }
+.sp-ok    { color: #00d4a0; }
+.sp-warn  { color: #ffd166; }
+.sp-bad   { color: #ff4545; }
+
+/* ── Log table ── */
+.log-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+}
+.log-header h2 { font-size: .9rem; font-weight: 800; color: #e8e8f0; }
+.view-all-btn {
+  padding: 6px 12px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .78rem;
+}
+.view-all-btn:hover { border-color: #00d4a0; color: #e8e8f0; text-decoration: none; }
+
+table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+thead th {
+  background: #16161f; border-bottom: 2px solid #2a2a3a; padding: 10px 13px;
+  text-align: left; font-size: .68rem; letter-spacing: .09em; color: #6b6b80;
+  text-transform: uppercase; white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid #1a1a24; transition: background .1s; }
+tbody tr:hover { background: #16161f; }
+tbody td { padding: 10px 13px; vertical-align: middle; }
+.sku   { font-family: 'Courier New', monospace; font-size: .78rem; color: #ffd166; }
+.ts    { color: #6b6b80; font-size: .76rem; white-space: nowrap; }
+.qty-badge {
+  display: inline-block; padding: 2px 9px; background: #001a14; color: #00d4a0;
+  border-radius: 20px; font-weight: 800; font-size: .78rem; border: 1px solid #00d4a044;
+}
+.reason-pill {
+  display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: .7rem; font-weight: 700;
+}
+.pill-REPLENISHMENT { background: #001a2e; color: #4a9eff; border: 1px solid #4a9eff44; }
+.pill-QUALITY_HOLD  { background: #1a1000; color: #ffd166; border: 1px solid #ffd16644; }
+.pill-DAMAGED       { background: #1a0000; color: #ff4545; border: 1px solid #ff454544; }
+.pill-INTER_BRANCH  { background: #100020; color: #c084fc; border: 1px solid #c084fc44; }
+.arrow-cell { color: #00d4a0; font-weight: 700; font-size: .95rem; }
+.empty { text-align: center; padding: 48px; color: #6b6b80; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>🔄 Stock Transfer</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/inventory/transfer/scan/">📱 Phone Scanner</a>
+    <a href="/inventory/transfer/log/">Full Log</a>
+    <a href="/inventory/">Inventory</a>
+    <a href="/dashboard/">Dashboard</a>
+    <a href="/admin/">Admin</a>
+  </div>
+</div>
+
+<div class="body-wrap">
+
+  <!-- ── Transfer form ── -->
+  <div class="form-card">
+    <h2>🔄 New Transfer</h2>
+
+    {% if message %}
+    <div class="msg-ok">{{ message }}</div>
+    {% endif %}
+    {% if error %}
+    <div class="msg-err">{{ error }}</div>
+    {% endif %}
+
+    <a href="/inventory/transfer/scan/" class="scanner-btn">
+      📱 Use Phone Scanner for quick single-item transfer
+    </a>
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="field" style="margin-bottom:10px">
+        <label>Product *</label>
+        <select name="product" required onchange="previewStock()">
+          <option value="">— Select product —</option>
+          {% for p in products %}
+          <option value="{{ p.id }}"
+            data-sku="{{ p.sku_code }}"
+            {% if last and last.product_id == p.id %}selected{% endif %}>
+            {{ p.product_name }} ({{ p.sku_code }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field" style="margin-bottom:10px">
+        <label>Transfer Route *</label>
+        <div class="arrow-row">
+          <select name="from_location" required onchange="previewStock()" id="sel-from">
+            <option value="">From location</option>
+            {% for loc in locations %}
+            <option value="{{ loc.id }}"
+              {% if last and last.from_location_id == loc.id %}selected{% endif %}>
+              {{ loc.name }}
+            </option>
+            {% endfor %}
+          </select>
+          <span class="arrow-icon">→</span>
+          <select name="to_location" required onchange="previewStock()" id="sel-to">
+            <option value="">To location</option>
+            {% for loc in locations %}
+            <option value="{{ loc.id }}"
+              {% if last and last.to_location_id == loc.id %}selected{% endif %}>
+              {{ loc.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <!-- Live stock preview -->
+      <div class="stock-preview" id="stock-preview">
+        <div class="sp-row">
+          <span class="sp-label" id="sp-from-label">Source</span>
+          <span class="sp-val" id="sp-from-qty">—</span>
+        </div>
+        <div class="sp-row" style="margin-top:4px">
+          <span class="sp-label" id="sp-to-label">Destination</span>
+          <span class="sp-val" id="sp-to-qty">—</span>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom:10px">
+        <label>Quantity *</label>
+        <input type="number" name="quantity" min="1" required placeholder="e.g. 10"
+          value="{% if last %}{{ last.quantity }}{% endif %}">
+      </div>
+
+      <div class="field" style="margin-bottom:10px">
+        <label>Reason *</label>
+        <select name="reason" required>
+          <option value="">— Select reason —</option>
+          {% for val, label in reasons %}
+          <option value="{{ val }}"
+            {% if last and last.reason == val %}selected{% endif %}>
+            {{ label }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field" style="margin-bottom:10px">
+        <label>Performed By</label>
+        <input type="text" name="performed_by" placeholder="Your name or worker ID"
+          autocomplete="off" id="inp-worker">
+      </div>
+
+      <div class="field" style="margin-bottom:14px">
+        <label>Notes (optional)</label>
+        <textarea name="notes" placeholder="Any extra info…"></textarea>
+      </div>
+
+      <button type="submit" class="submit-btn">Transfer Stock →</button>
+    </form>
+  </div>
+
+  <!-- ── Recent transfers ── -->
+  <div>
+    <div class="log-header">
+      <h2>Recent Transfers</h2>
+      <a href="/inventory/transfer/log/" class="view-all-btn">View all →</a>
+    </div>
+
+    {% if recent %}
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Product</th>
+          <th>From</th>
+          <th></th>
+          <th>To</th>
+          <th>Qty</th>
+          <th>Reason</th>
+          <th>By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in recent %}
+        <tr>
+          <td class="ts">{{ t.transferred_at|date:"d M" }}<br>{{ t.transferred_at|date:"H:i" }}</td>
+          <td>
+            <span style="font-weight:700">{{ t.product.product_name }}</span><br>
+            <span class="sku">{{ t.product.sku_code }}</span>
+          </td>
+          <td style="color:#a0a0c0;font-size:.83rem">{{ t.from_location.name }}</td>
+          <td class="arrow-cell">→</td>
+          <td style="color:#a0a0c0;font-size:.83rem">{{ t.to_location.name }}</td>
+          <td><span class="qty-badge">{{ t.quantity }}</span></td>
+          <td><span class="reason-pill pill-{{ t.reason }}">{{ t.get_reason_display|truncatechars:20 }}</span></td>
+          <td style="color:#6b6b80;font-size:.8rem">{{ t.performed_by|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">No transfers recorded yet.</div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+// Persist worker name
+const wKey = 'transferWorker';
+const wInp = document.getElementById('inp-worker');
+wInp.value = sessionStorage.getItem(wKey) || '';
+wInp.addEventListener('input', () => sessionStorage.setItem(wKey, wInp.value));
+
+// Live stock preview via API
+const stockCache = {};
+async function previewStock() {
+  const prod = document.querySelector('[name=product]').value;
+  const from = document.getElementById('sel-from').value;
+  const to   = document.getElementById('sel-to').value;
+  const box  = document.getElementById('stock-preview');
+  if (!prod || (!from && !to)) { box.style.display='none'; return; }
+
+  // Fetch stock levels
+  const key = prod;
+  if (!stockCache[key]) {
+    try {
+      const r = await fetch(`/api/stock-levels/?product=${prod}`);
+      stockCache[key] = await r.json();
+    } catch(e) { return; }
+  }
+  const levels = stockCache[key] || {};
+
+  const fromLoc = document.getElementById('sel-from').options[document.getElementById('sel-from').selectedIndex]?.text || '';
+  const toLoc   = document.getElementById('sel-to').options[document.getElementById('sel-to').selectedIndex]?.text || '';
+  const fromQty = levels[from] ?? '?';
+  const toQty   = levels[to]   ?? '?';
+
+  document.getElementById('sp-from-label').textContent = fromLoc || 'Source';
+  document.getElementById('sp-to-label').textContent   = toLoc   || 'Destination';
+
+  const fEl = document.getElementById('sp-from-qty');
+  fEl.textContent = fromQty + ' units';
+  fEl.className = 'sp-val ' + (fromQty <= 0 ? 'sp-bad' : fromQty <= 5 ? 'sp-warn' : 'sp-ok');
+
+  const tEl = document.getElementById('sp-to-qty');
+  tEl.textContent = toQty + ' units';
+  tEl.className = 'sp-val sp-ok';
+
+  box.style.display = 'block';
+}
+</script>
+</body>
+</html>

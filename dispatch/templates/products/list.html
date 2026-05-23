@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Products — Pacific Retail</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+a { color: #4a9eff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  background: #16161f; border-bottom: 1px solid #2a2a3a;
+  padding: 13px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 800; color: #00d4a0; }
+.spacer { flex: 1; }
+.nav a {
+  padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+}
+.nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+.nav a.nav-primary {
+  background: #00d4a0; color: #000; border-color: #00d4a0; font-weight: 700;
+}
+.nav a.nav-primary:hover { opacity: .85; }
+
+.page-wrap { max-width: 1300px; margin: 0 auto; padding: 24px; }
+
+/* Stats strip */
+.stats-strip { display: flex; gap: 14px; margin-bottom: 22px; flex-wrap: wrap; }
+.stat-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 12px;
+  padding: 14px 20px; min-width: 130px;
+}
+.s-label { font-size: .68rem; font-weight: 700; color: #6b6b80;
+  text-transform: uppercase; letter-spacing: .09em; }
+.s-val { font-size: 1.7rem; font-weight: 900; color: #00d4a0;
+  font-family: 'Courier New', monospace; margin-top: 2px; }
+.s-val.warn { color: #ffd166; }
+.s-val.muted { color: #6b6b80; }
+
+/* Tabs */
+.status-tabs {
+  display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap;
+}
+.tab {
+  padding: 7px 16px; border-radius: 8px; font-size: .83rem; font-weight: 700;
+  border: 1px solid #2a2a3a; color: #6b6b80; text-decoration: none; transition: all .15s;
+}
+.tab:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+.tab.active { background: #00d4a0; color: #000; border-color: #00d4a0; }
+
+/* Filter bar */
+.filter-bar {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 14px;
+  padding: 14px 18px; display: flex; gap: 10px; flex-wrap: wrap;
+  align-items: flex-end; margin-bottom: 18px;
+}
+.f-group { display: flex; flex-direction: column; gap: 4px; }
+.f-group label { font-size: .68rem; font-weight: 700; color: #6b6b80;
+  text-transform: uppercase; letter-spacing: .08em; }
+.filter-bar input, .filter-bar select {
+  padding: 8px 12px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #e8e8f0; font-size: .88rem; outline: none;
+  transition: border-color .2s; min-width: 160px;
+}
+.filter-bar input:focus, .filter-bar select:focus { border-color: #00d4a0; }
+.filter-bar select option { background: #16161f; }
+.filter-btn {
+  padding: 8px 18px; background: #00d4a0; color: #000; border: none;
+  border-radius: 8px; font-size: .88rem; font-weight: 800; cursor: pointer;
+  align-self: flex-end;
+}
+.filter-btn:hover { opacity: .85; }
+.clear-btn {
+  padding: 8px 14px; background: transparent; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; cursor: pointer;
+  align-self: flex-end; text-decoration: none; transition: border-color .15s;
+}
+.clear-btn:hover { border-color: #ff4545; color: #ff4545; text-decoration: none; }
+
+/* Results bar */
+.results-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px; flex-wrap: wrap; gap: 8px;
+}
+.results-bar span { font-size: .83rem; color: #6b6b80; }
+
+/* Table */
+.table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid #2a2a3a; }
+table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+thead th {
+  background: #16161f; border-bottom: 2px solid #2a2a3a; padding: 11px 14px;
+  text-align: left; font-size: .68rem; letter-spacing: .09em; color: #6b6b80;
+  text-transform: uppercase; white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid #1a1a24; transition: background .1s; }
+tbody tr:hover { background: #16161f; }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: 11px 14px; vertical-align: middle; }
+tbody tr.inactive-row { opacity: .45; }
+
+.sku { font-family: 'Courier New', monospace; font-size: .78rem; color: #ffd166; }
+.barcode-val { font-family: 'Courier New', monospace; font-size: .76rem; color: #6b6b80; }
+
+.brand-pill {
+  display: inline-block; padding: 2px 9px; border-radius: 20px;
+  font-size: .7rem; font-weight: 700;
+}
+.brand-Homixo   { background: #1a001a; color: #c084fc; border: 1px solid #c084fc44; }
+.brand-PC-Homes { background: #001a2e; color: #4a9eff; border: 1px solid #4a9eff44; }
+.brand-Terrivo  { background: #1a1000; color: #ffd166; border: 1px solid #ffd16644; }
+
+.stock-num { font-family: 'Courier New', monospace; font-weight: 700; }
+.stock-ok   { color: #00d4a0; }
+.stock-low  { color: #ffd166; }
+.stock-out  { color: #ff4545; }
+.reorder-num { font-family: 'Courier New', monospace; font-size: .8rem; color: #6b6b80; }
+
+.status-badge {
+  display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: .7rem; font-weight: 700;
+}
+.status-on  { background: #001a14; color: #00d4a0; border: 1px solid #00d4a044; }
+.status-off { background: #1a1a1a; color: #6b6b80; border: 1px solid #2a2a3a; }
+
+.action-row { display: flex; gap: 6px; align-items: center; }
+.edit-btn {
+  padding: 5px 12px; background: #0a1a2e; border: 1px solid #1a3a5e;
+  border-radius: 7px; color: #4a9eff; font-size: .75rem; font-weight: 700;
+  text-decoration: none; transition: border-color .15s;
+}
+.edit-btn:hover { border-color: #4a9eff; text-decoration: none; }
+.toggle-btn {
+  padding: 5px 12px; background: transparent; border: 1px solid #2a2a3a;
+  border-radius: 7px; color: #6b6b80; font-size: .75rem; font-weight: 700;
+  cursor: pointer; transition: all .15s;
+}
+.toggle-btn:hover { border-color: #ff4545; color: #ff4545; }
+.toggle-btn.deactivate:hover { border-color: #ff4545; color: #ff4545; }
+.toggle-btn.activate:hover   { border-color: #00d4a0; color: #00d4a0; }
+
+.empty { text-align: center; padding: 64px; color: #6b6b80; }
+
+/* Toast notification */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  padding: 12px 20px; border-radius: 10px; font-size: .88rem; font-weight: 700;
+  opacity: 0; transform: translateY(8px); transition: all .25s; pointer-events: none;
+  z-index: 999;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast-ok  { background: #003d1e; border: 1px solid #00d26a; color: #00d26a; }
+.toast-err { background: #3d0000; border: 1px solid #ff4545; color: #ff4545; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📦 Products</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/products/import/" style="margin-left:0">⬆ CSV Import</a>
+    <a href="/products/add/" class="nav-primary">+ Add Product</a>
+    <a href="/inventory/">Inventory</a>
+    <a href="/dashboard/">Dashboard</a>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+  <!-- Stats -->
+  <div class="stats-strip">
+    <div class="stat-card">
+      <div class="s-label">Active</div>
+      <div class="s-val">{{ active_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Inactive</div>
+      <div class="s-val muted">{{ inactive_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Showing</div>
+      <div class="s-val">{{ rows|length }}</div>
+    </div>
+  </div>
+
+  <!-- Status tabs -->
+  <div class="status-tabs">
+    <a href="?status=active{% if sel_brand %}&brand={{ sel_brand }}{% endif %}{% if q %}&q={{ q }}{% endif %}"
+       class="tab {% if sel_status == 'active' %}active{% endif %}">Active ({{ active_count }})</a>
+    <a href="?status=inactive{% if sel_brand %}&brand={{ sel_brand }}{% endif %}{% if q %}&q={{ q }}{% endif %}"
+       class="tab {% if sel_status == 'inactive' %}active{% endif %}">Inactive ({{ inactive_count }})</a>
+    <a href="?status=all{% if sel_brand %}&brand={{ sel_brand }}{% endif %}{% if q %}&q={{ q }}{% endif %}"
+       class="tab {% if sel_status == 'all' %}active{% endif %}">All</a>
+  </div>
+
+  <!-- Filter bar -->
+  <form method="get" class="filter-bar">
+    <input type="hidden" name="status" value="{{ sel_status }}">
+    <div class="f-group">
+      <label>Search</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="SKU, name, barcode…">
+    </div>
+    <div class="f-group">
+      <label>Brand</label>
+      <select name="brand">
+        <option value="">All brands</option>
+        {% for val, lbl in brands %}
+        <option value="{{ val }}" {% if sel_brand == val %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="filter-btn">Filter</button>
+    {% if q or sel_brand %}
+    <a href="?status={{ sel_status }}" class="clear-btn">✕ Clear</a>
+    {% endif %}
+  </form>
+
+  <!-- Results bar -->
+  <div class="results-bar">
+    <span>{{ rows|length }} product{{ rows|length|pluralize }}{% if q or sel_brand %} (filtered){% endif %}</span>
+  </div>
+
+  <!-- Table -->
+  {% if rows %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>SKU</th>
+          <th>Product Name</th>
+          <th>Brand</th>
+          <th>Barcode</th>
+          <th>Total Stock</th>
+          <th>Reorder At</th>
+          <th>Status</th>
+          <th>Added</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="product-tbody">
+        {% for row in rows %}
+        <tr id="row-{{ row.product.id }}" {% if not row.product.is_active %}class="inactive-row"{% endif %}>
+          <td><span class="sku">{{ row.product.sku_code }}</span></td>
+          <td style="font-weight:600">{{ row.product.product_name }}</td>
+          <td>
+            <span class="brand-pill brand-{{ row.product.brand|cut:' ' }}">{{ row.product.brand }}</span>
+          </td>
+          <td><span class="barcode-val">{{ row.product.barcode_value }}</span></td>
+          <td>
+            {% if row.total_stock <= 0 %}
+              <span class="stock-num stock-out">0</span>
+            {% elif row.total_stock <= row.product.reorder_level and row.product.reorder_level > 0 %}
+              <span class="stock-num stock-low">{{ row.total_stock }}</span>
+            {% else %}
+              <span class="stock-num stock-ok">{{ row.total_stock }}</span>
+            {% endif %}
+          </td>
+          <td><span class="reorder-num">{{ row.product.reorder_level }}</span></td>
+          <td>
+            <span class="status-badge {% if row.product.is_active %}status-on{% else %}status-off{% endif %}"
+                  id="badge-{{ row.product.id }}">
+              {% if row.product.is_active %}Active{% else %}Inactive{% endif %}
+            </span>
+          </td>
+          <td style="color:#6b6b80;font-size:.76rem;white-space:nowrap">{{ row.product.created_at|date:"d M Y" }}</td>
+          <td>
+            <div class="action-row">
+              <a href="/products/{{ row.product.id }}/edit/" class="edit-btn">Edit</a>
+              <button class="toggle-btn {% if row.product.is_active %}deactivate{% else %}activate{% endif %}"
+                      onclick="toggleProduct({{ row.product.id }}, this)"
+                      data-active="{{ row.product.is_active|yesno:'true,false' }}">
+                {% if row.product.is_active %}Deactivate{% else %}Activate{% endif %}
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <p style="font-size:2rem;margin-bottom:8px">📦</p>
+    {% if q or sel_brand %}
+      No products match your search. <a href="?status={{ sel_status }}" style="color:#00d4a0">Clear filters →</a>
+    {% else %}
+      No products yet. <a href="/products/add/" style="color:#00d4a0">Add your first product →</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function showToast(msg, ok) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (ok ? 'toast-ok' : 'toast-err');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+async function toggleProduct(id, btn) {
+  btn.disabled = true;
+  try {
+    const r = await fetch(`/products/${id}/toggle/`, { method: 'POST',
+      headers: {'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json'} });
+    const d = await r.json();
+    if (!d.ok) { showToast('Error toggling product.', false); btn.disabled = false; return; }
+
+    const row   = document.getElementById(`row-${id}`);
+    const badge = document.getElementById(`badge-${id}`);
+    if (d.is_active) {
+      row.classList.remove('inactive-row');
+      badge.className   = 'status-badge status-on';
+      badge.textContent = 'Active';
+      btn.className     = 'toggle-btn deactivate';
+      btn.textContent   = 'Deactivate';
+      btn.dataset.active = 'true';
+      showToast('Product activated.', true);
+    } else {
+      row.classList.add('inactive-row');
+      badge.className   = 'status-badge status-off';
+      badge.textContent = 'Inactive';
+      btn.className     = 'toggle-btn activate';
+      btn.textContent   = 'Activate';
+      btn.dataset.active = 'false';
+      showToast('Product deactivated.', true);
+    }
+    btn.disabled = false;
+  } catch(e) {
+    showToast('Network error.', false);
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

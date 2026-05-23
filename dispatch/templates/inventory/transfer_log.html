@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transfer Log — Pacific Retail</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0f; color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+a { color: #4a9eff; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.topbar {
+  background: #16161f; border-bottom: 1px solid #2a2a3a;
+  padding: 13px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.topbar h1 { font-size: 1.1rem; font-weight: 800; color: #00d4a0; }
+.spacer { flex: 1; }
+.nav a {
+  padding: 7px 13px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; margin-left: 6px;
+}
+.nav a:hover { border-color: #4a9eff; color: #e8e8f0; text-decoration: none; }
+
+.page-wrap { max-width: 1300px; margin: 0 auto; padding: 24px; }
+
+/* ── Stats strip ── */
+.stats-strip {
+  display: flex; gap: 14px; margin-bottom: 22px; flex-wrap: wrap;
+}
+.stat-card {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 12px;
+  padding: 14px 20px; min-width: 140px;
+}
+.stat-card .s-label { font-size: .68rem; font-weight: 700; color: #6b6b80;
+  text-transform: uppercase; letter-spacing: .09em; }
+.stat-card .s-val { font-size: 1.6rem; font-weight: 900; color: #00d4a0;
+  font-family: 'Courier New', monospace; margin-top: 2px; }
+
+/* ── Filter bar ── */
+.filter-bar {
+  background: #16161f; border: 1px solid #2a2a3a; border-radius: 14px;
+  padding: 16px 20px; display: flex; gap: 12px; flex-wrap: wrap;
+  align-items: flex-end; margin-bottom: 20px;
+}
+.filter-bar .f-group { display: flex; flex-direction: column; gap: 4px; }
+.filter-bar label { font-size: .68rem; font-weight: 700; color: #6b6b80;
+  text-transform: uppercase; letter-spacing: .08em; }
+.filter-bar input, .filter-bar select {
+  padding: 8px 12px; background: #0a0a0f; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #e8e8f0; font-size: .88rem; outline: none;
+  transition: border-color .2s; min-width: 140px;
+}
+.filter-bar input:focus, .filter-bar select:focus { border-color: #00d4a0; }
+.filter-bar select option { background: #16161f; }
+.filter-btn {
+  padding: 8px 18px; background: #00d4a0; color: #000; border: none;
+  border-radius: 8px; font-size: .88rem; font-weight: 800; cursor: pointer;
+  transition: opacity .15s; align-self: flex-end;
+}
+.filter-btn:hover { opacity: .85; }
+.clear-btn {
+  padding: 8px 14px; background: transparent; border: 1px solid #2a2a3a;
+  border-radius: 8px; color: #6b6b80; font-size: .83rem; cursor: pointer;
+  align-self: flex-end; text-decoration: none; transition: border-color .15s;
+}
+.clear-btn:hover { border-color: #ff4545; color: #ff4545; text-decoration: none; }
+
+/* ── Results info ── */
+.results-info {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px; flex-wrap: wrap; gap: 8px;
+}
+.results-info span { font-size: .83rem; color: #6b6b80; }
+.export-btn {
+  padding: 7px 14px; background: #0a1a0f; border: 1px solid #00d4a044;
+  border-radius: 8px; color: #00d4a0; font-size: .78rem; font-weight: 700;
+  text-decoration: none; transition: border-color .15s;
+}
+.export-btn:hover { border-color: #00d4a0; text-decoration: none; }
+
+/* ── Table ── */
+.table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid #2a2a3a; }
+table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+thead th {
+  background: #16161f; border-bottom: 2px solid #2a2a3a; padding: 11px 14px;
+  text-align: left; font-size: .68rem; letter-spacing: .09em; color: #6b6b80;
+  text-transform: uppercase; white-space: nowrap;
+}
+tbody tr { border-bottom: 1px solid #1a1a24; transition: background .1s; }
+tbody tr:hover { background: #16161f; }
+tbody tr:last-child { border-bottom: none; }
+tbody td { padding: 11px 14px; vertical-align: middle; }
+
+.ts    { color: #6b6b80; font-size: .76rem; white-space: nowrap; }
+.sku   { font-family: 'Courier New', monospace; font-size: .78rem; color: #ffd166; }
+.arrow-cell { color: #00d4a0; font-weight: 700; font-size: 1rem; text-align: center; }
+.qty-badge {
+  display: inline-block; padding: 3px 10px; background: #001a14; color: #00d4a0;
+  border-radius: 20px; font-weight: 800; font-size: .8rem; border: 1px solid #00d4a044;
+  font-family: 'Courier New', monospace;
+}
+.loc-name { font-size: .83rem; color: #a0a0c0; }
+.worker   { font-size: .78rem; color: #6b6b80; }
+.notes-cell { font-size: .78rem; color: #6b6b80; max-width: 180px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Reason pills */
+.reason-pill {
+  display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: .7rem;
+  font-weight: 700; white-space: nowrap;
+}
+.pill-REPLENISHMENT { background: #001a2e; color: #4a9eff; border: 1px solid #4a9eff44; }
+.pill-QUALITY_HOLD  { background: #1a1000; color: #ffd166; border: 1px solid #ffd16644; }
+.pill-DAMAGED       { background: #1a0000; color: #ff4545; border: 1px solid #ff454544; }
+.pill-INTER_BRANCH  { background: #100020; color: #c084fc; border: 1px solid #c084fc44; }
+
+.empty { text-align: center; padding: 64px; color: #6b6b80; }
+.empty .e-icon { font-size: 2rem; margin-bottom: 8px; }
+.empty p { font-size: .88rem; }
+
+/* Active filter chips */
+.active-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.filter-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; background: #0a1a2e; border: 1px solid #1a3a5e;
+  border-radius: 20px; font-size: .75rem; color: #4a9eff;
+}
+
+@media (max-width: 700px) {
+  .filter-bar { flex-direction: column; }
+  .filter-bar input, .filter-bar select { min-width: 100%; }
+  .stats-strip { gap: 10px; }
+  .stat-card { min-width: 120px; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>📋 Transfer Log</h1>
+  <div class="spacer"></div>
+  <div class="nav">
+    <a href="/inventory/transfer/">New Transfer</a>
+    <a href="/inventory/transfer/scan/">📱 Scanner</a>
+    <a href="/inventory/">Inventory</a>
+    <a href="/dashboard/">Dashboard</a>
+  </div>
+</div>
+
+<div class="page-wrap">
+
+  <!-- Stats strip -->
+  <div class="stats-strip">
+    <div class="stat-card">
+      <div class="s-label">Today</div>
+      <div class="s-val">{{ today_count }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="s-label">Showing</div>
+      <div class="s-val">{{ transfers|length }}</div>
+    </div>
+    {% if sel_reason %}
+    <div class="stat-card">
+      <div class="s-label">Filter</div>
+      <div class="s-val" style="font-size:1rem;margin-top:6px">
+        <span class="reason-pill pill-{{ sel_reason }}">
+          {% for val, lbl in reasons %}{% if val == sel_reason %}{{ lbl|truncatechars:22 }}{% endif %}{% endfor %}
+        </span>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Filter bar -->
+  <form method="get" class="filter-bar">
+    <div class="f-group">
+      <label>Search</label>
+      <input type="text" name="q" value="{{ q }}" placeholder="SKU, product, worker…">
+    </div>
+    <div class="f-group">
+      <label>Reason</label>
+      <select name="reason">
+        <option value="">All reasons</option>
+        {% for val, lbl in reasons %}
+        <option value="{{ val }}" {% if sel_reason == val %}selected{% endif %}>{{ lbl|truncatechars:30 }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="f-group">
+      <label>Location (from or to)</label>
+      <select name="location">
+        <option value="">All locations</option>
+        {% for loc in locations %}
+        <option value="{{ loc.id }}" {% if sel_loc == loc.id|stringformat:"s" %}selected{% endif %}>{{ loc.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="f-group">
+      <label>Date</label>
+      <input type="date" name="date" value="{{ date_f }}">
+    </div>
+    <button type="submit" class="filter-btn">Filter</button>
+    {% if q or sel_reason or sel_loc or date_f %}
+    <a href="/inventory/transfer/log/" class="clear-btn">✕ Clear</a>
+    {% endif %}
+  </form>
+
+  <!-- Active filter chips -->
+  {% if q or sel_reason or sel_loc or date_f %}
+  <div class="active-filters">
+    {% if q %}<span class="filter-chip">Search: {{ q }}</span>{% endif %}
+    {% if sel_reason %}<span class="filter-chip">Reason: {% for v, l in reasons %}{% if v == sel_reason %}{{ l|truncatechars:20 }}{% endif %}{% endfor %}</span>{% endif %}
+    {% if sel_loc %}<span class="filter-chip">Location: {% for loc in locations %}{% if loc.id|stringformat:"s" == sel_loc %}{{ loc.name }}{% endif %}{% endfor %}</span>{% endif %}
+    {% if date_f %}<span class="filter-chip">Date: {{ date_f }}</span>{% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Results info -->
+  <div class="results-info">
+    <span>
+      {% if transfers %}
+        Showing {{ transfers|length }} transfer{{ transfers|length|pluralize }}
+        {% if q or sel_reason or sel_loc or date_f %}(filtered){% endif %}
+      {% else %}
+        No transfers match your filters
+      {% endif %}
+    </span>
+  </div>
+
+  <!-- Table -->
+  {% if transfers %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Product</th>
+          <th>From</th>
+          <th></th>
+          <th>To</th>
+          <th>Qty</th>
+          <th>Reason</th>
+          <th>By</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in transfers %}
+        <tr>
+          <td class="ts">
+            {{ t.transferred_at|date:"d M Y" }}<br>
+            {{ t.transferred_at|date:"H:i:s" }}
+          </td>
+          <td>
+            <span style="font-weight:700;font-size:.88rem">{{ t.product.product_name }}</span><br>
+            <span class="sku">{{ t.product.sku_code }}</span>
+            <span style="font-size:.72rem;color:#6b6b80;margin-left:4px">{{ t.product.brand }}</span>
+          </td>
+          <td class="loc-name">{{ t.from_location.name }}</td>
+          <td class="arrow-cell">→</td>
+          <td class="loc-name">{{ t.to_location.name }}</td>
+          <td><span class="qty-badge">{{ t.quantity }}</span></td>
+          <td><span class="reason-pill pill-{{ t.reason }}">{{ t.get_reason_display|truncatechars:22 }}</span></td>
+          <td class="worker">{{ t.performed_by|default:"—" }}</td>
+          <td class="notes-cell" title="{{ t.notes }}">{{ t.notes|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="e-icon">📦</div>
+    <p>
+      {% if q or sel_reason or sel_loc or date_f %}
+        No transfers match the current filters.
+        <a href="/inventory/transfer/log/" style="color:#00d4a0">Clear filters →</a>
+      {% else %}
+        No stock transfers recorded yet.
+        <a href="/inventory/transfer/" style="color:#00d4a0">Make your first transfer →</a>
+      {% endif %}
+    </p>
+  </div>
+  {% endif %}
+
+</div>
+</body>
+</html>
